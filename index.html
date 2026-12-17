@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#DDE6EA">
+<title>장미 키우기 — 베란다</title>
+<meta name="description" content="베란다 화분에서 장미를 키워 꽃을 팔고, 천만 원을 모아 꽃집 sanjinee를 여는 폰 게임. 설치 없이 바로 시작, 저장은 내 브라우저에.">
+<meta property="og:title" content="장미 키우기 — 베란다">
+<meta property="og:description" content="베란다 화분에서 장미를 키워 꽃을 팔고, 천만 원을 모아 꽃집 sanjinee를 여는 폰 게임. 설치 없이 바로 시작, 저장은 내 브라우저에.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#22323B; --ink2:#55666F; --wall:#EEF2F1; --tile:#B7C3C8;
+  --rose:#B5173A; --leaf:#2F6B3A; --clay:#9C4A2B; --wood:#D2AE7E; --wood-d:#9F7A4C;
+  --heat:#D9622B; --storm:#3D5A80; --bg:#DDE6EA;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Gowun Dodum",system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+#app{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--wall);position:relative;overflow:hidden}
+
+/* 상단 상태 */
+#hud{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;background:var(--wall)}
+#hud .day{font-family:Jua,sans-serif;font-size:20px;line-height:1}
+#hud .day small{display:block;font-family:"Gowun Dodum";font-size:12px;color:var(--ink2);margin-top:3px}
+#hud .money{margin-left:auto;text-align:right;font-family:Jua,sans-serif;font-size:20px;line-height:1}
+#hud .money small{display:block;font-family:"Gowun Dodum";font-size:11px;color:var(--ink2);margin-top:3px}
+#stings{display:flex;gap:3px;align-items:center}
+#stings i{width:12px;height:12px;border-radius:50%;border:2px solid #C9A227;display:block}
+#stings i.on{background:#C9A227}
+#speed{border:0;background:#fff;border-radius:8px;padding:6px 9px;font-size:13px;min-width:54px}
+#goal{height:4px;background:#d5dddf;margin:0 14px 6px;border-radius:2px;overflow:hidden}
+#goal b{display:block;height:100%;background:var(--rose);width:0;transition:width .4s}
+/* 손님 주문 · 다음 목표 한 줄 */
+#quest{display:flex;align-items:center;gap:10px;margin:-2px 14px 6px;font-size:12px;color:var(--ink2);min-height:16px}
+#quest .ord{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quest .ord i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+#quest .ord b{font-weight:400;color:var(--ink)}
+#quest .nxt{white-space:nowrap;font-size:11px}
+#quest .nxt b{font-family:Jua,sans-serif;font-weight:400;color:var(--rose);font-size:12px}
+#infoAct{position:absolute;right:8px;top:6px}
+#infoBody h3{padding-right:118px}
+#infoAct[hidden]{display:none}
+#infoAct button{border:0;border-radius:8px;background:#E3EEF5;color:#1F5A80;padding:5px 9px;font-size:12px}
+#infoAct button:disabled{opacity:.5;cursor:default}
+/* 도감·기록 */
+.dex{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.dex div{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:8px 10px;font-size:13px;color:var(--ink2)}
+.dex div.no{opacity:.55}
+.dex .dot{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+.dex .t{flex:1;line-height:1.35}
+.dex .t b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:15px;color:var(--ink)}
+.dex .n{text-align:right;white-space:nowrap;line-height:1.35}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.sum div{background:#fff;border-radius:12px;padding:8px 10px;font-size:12px;color:var(--ink2)}
+.sum div b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:16px;color:var(--ink)}
+.toggles{display:flex;gap:8px;margin-bottom:10px}
+.toggles button{flex:1;border:0;border-radius:10px;padding:9px;background:#fff;font-size:14px}
+.toggles button[aria-pressed="false"]{color:var(--ink2);background:#E6ECEE}
+
+/* 경보 */
+#alert{display:none;margin:0 10px 6px;padding:8px 10px;border-radius:10px;color:#fff;font-size:14px;align-items:center;gap:8px}
+#alert.show,#cutbar.show{display:flex}
+#cutbar{display:none;margin:0 10px 6px;padding:8px 10px;border-radius:10px;color:#fff;font-size:14px;align-items:center;gap:8px;background:var(--leaf)}
+#cutbar span{flex:1;line-height:1.35}
+#cutbar button{border:0;border-radius:8px;background:#fff;color:var(--ink);padding:7px 10px;font-size:13px}
+#alert.heat{background:var(--heat)}
+#alert.typhoon{background:var(--storm)}
+#alert.cold{background:#3F6E96}
+#alert.rain{background:#4F6F86}
+#alert.cut{background:var(--leaf)}
+#alert span{flex:1;line-height:1.35}
+#alert button{border:0;border-radius:8px;background:#fff;color:var(--ink);padding:7px 10px;font-size:13px;white-space:nowrap}
+#alert button:disabled{opacity:.6;cursor:default}
+
+/* 무대 */
+#stage{flex:1;position:relative;min-height:0;overflow:hidden}
+canvas{display:block;touch-action:manipulation;position:absolute;left:50%;top:0;transform:translateX(-50%)}
+
+/* 화분 정보 */
+#info{position:relative;margin:0 10px;padding:8px 12px;background:#fff;border-radius:12px;min-height:74px;font-size:13px}
+#info h3{flex-wrap:wrap;margin:0 0 5px;font-family:Jua,sans-serif;font-weight:400;font-size:16px;display:flex;gap:8px;align-items:baseline}
+#info h3 small{font-family:"Gowun Dodum";font-size:12px;color:var(--ink2)}
+#info .bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#info .bar{font-size:11px;color:var(--ink2)}
+#info .bar div{height:6px;background:#E6ECEE;border-radius:3px;margin-top:3px;overflow:hidden}
+#info .bar div b{display:block;height:100%;border-radius:3px}
+#info .hint{color:var(--ink2);line-height:1.45}
+
+/* 도구: 나무 이름표 */
+#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+.tag{min-width:0;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;transition:transform .15s}
+.tag .plate{width:100%;background:var(--wood);border-radius:6px 6px 2px 2px;padding:5px 2px 3px;text-align:center;box-shadow:inset 0 -3px 0 var(--wood-d);position:relative}
+.tag .plate::before{content:"";position:absolute;left:50%;top:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--wood-d)}
+.tag .name{display:block;font-family:Jua,sans-serif;font-size:15px;margin-top:5px;white-space:nowrap}
+.tag .cost{display:block;font-size:10px;color:#5d4527;min-height:12px}
+.tag .stake{width:8px;height:8px;background:var(--wood-d);clip-path:polygon(0 0,100% 0,50% 100%)}
+.tag[aria-pressed="true"]{transform:translateY(-3px)}
+.tag[aria-pressed="true"] .plate{background:#F3E2C4;box-shadow:inset 0 -3px 0 var(--rose),0 0 0 2px var(--rose)}
+
+/* 알림 글 */
+#toast{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center;width:90%}
+#toast div{background:rgba(34,50,59,.92);color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;text-align:center;animation:pop 2.8s forwards}
+@keyframes pop{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+
+/* 창 */
+#modal{position:absolute;inset:0;background:rgba(34,50,59,.45);display:none;align-items:flex-end;z-index:10}
+#modal.show{display:flex}
+#modal .sheet{background:var(--wall);width:100%;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:85%;overflow:auto}
+#modal h2{margin:0 0 6px;font-family:Jua,sans-serif;font-weight:400;font-size:22px}
+#modal p{margin:0 0 12px;line-height:1.55;color:var(--ink2);font-size:14px}
+.shop{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.shop button{display:flex;align-items:center;gap:10px;border:0;background:#fff;border-radius:12px;padding:10px;text-align:left}
+.shop button:disabled{opacity:.45;cursor:default}
+.shop .dot{width:26px;height:26px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+.shop .t{flex:1;font-size:13px;color:var(--ink2);line-height:1.4}
+.shop .t b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:16px;color:var(--ink)}
+.shop .p{font-family:Jua,sans-serif;font-size:15px;white-space:nowrap}
+.row{display:flex;gap:8px}
+.btn{flex:1;border:0;border-radius:12px;padding:12px;font-family:Jua,sans-serif;font-size:16px;background:#fff}
+.btn.main{background:var(--rose);color:#fff}
+
+#menuBtn{border:0;background:none;font-size:20px;padding:0 2px;line-height:1}
+@media (prefers-reduced-motion:reduce){#toast div{animation-duration:3.2s}.tag{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <button id="menuBtn" aria-label="메뉴">≡</button>
+    <div class="day"><span id="dayText">봄 1일</span><small id="clockText">오전 8시 · 베란다</small></div>
+    <div id="stings" title="말벌에 쏘인 횟수 (3번이면 병원)" aria-label="말벌 쏘임"><i></i><i></i><i></i></div>
+    <button id="speed" aria-label="속도">1배</button>
+    <div class="money"><span id="moneyText">₩0</span><small id="goalText">꽃집 sanjinee까지</small></div>
+  </div>
+  <div id="goal"><b></b></div>
+  <div id="quest"><span class="ord" id="orderText"></span><span class="nxt" id="nextText"></span></div>
+  <div id="alert"><span id="alertText"></span><button id="alertBtn"></button></div>
+  <div id="cutbar" class="cut"><span id="cutText"></span><button id="cutBtn">버리기</button></div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="info"><div id="infoBody"></div><div id="infoAct" hidden><button id="dripBtn"></button></div></div>
+  <nav id="tools" aria-label="도구"></nav>
+  <div id="toast" aria-live="polite"></div>
+  <div id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+</div>
+
+<script>
+'use strict';
+/* ================= 그림 파일 (Canva) =================
+   assets 폴더에 아래 이름의 PNG(배경 투명)를 넣으면 코드 그림 대신 사용합니다.
+   파일이 없으면 코드로 그린 그림을 그대로 씁니다. 크기 안내는 README.md 참고. */
+const ART_FILES = {
+  veranda:'assets/veranda.png',      // (예전) 베란다 전체 배경 360×330
+  // 계절·밤 배경 (GPT 그림, 사방 160px 거울 늘림). BG_T 변환으로 그림 속 타일이 게임 바닥 칸에 맞음
+  bg_spring:'assets/bg_spring.webp', bg_summer:'assets/bg_summer.webp', bg_autumn:'assets/bg_autumn.webp',
+  bg_winter:'assets/bg_winter.webp', bg_night:'assets/bg_night.webp',
+  // 아래 그림은 모두 2배 크기로 저장, 화분 그림은 아래 가운데가 화분 바닥 (art_src/build_roses.py·cut_sprites.py가 만듦)
+  pot:'assets/pot.png',            // 빈 화분
+  pot_cutting:'assets/pot_cutting.png', pot_sprout:'assets/pot_sprout.png', pot_grow:'assets/pot_grow.png',   // 삽수·새싹 / 성장 (꽃 색 없음)
+  pot_bare:'assets/pot_bare.png',  // 겨울 앙상한 가지
+  pot_cover:'assets/pot_cover.png',// 보온덮개 씌운 화분
+  wasp:'assets/wasp.png', aphid:'assets/aphid.png', grub:'assets/grub.png',
+  hero:'assets/hero.png',          // 주인공 (키 112px로 저장 = 화면 56px, 발 가운데가 기준점, 도구는 코드가 그림)
+  hero_1:'assets/hero_1.png', hero_2:'assets/hero_2.png',
+  // 겨울옷 그림(있으면 겨울에 씀)과 우산 그림(있으면 비 올 때 씀) — manifest.json에 넣어야 불러옴
+  w_hero:'assets/w_hero.png', w_hero_1:'assets/w_hero_1.png', w_hero_2:'assets/w_hero_2.png', w_hero_walk1:'assets/w_hero_walk1.png', w_hero_walk2:'assets/w_hero_walk2.png',
+  w_hero_carry:'assets/w_hero_carry.png', w_hero_graft:'assets/w_hero_graft.png', w_hero_swat:'assets/w_hero_swat.png',
+  // 밤 손님 (선택): 2배 크기, 아래 가운데가 발. 고양이·도둑은 오른쪽을 보는 옆모습
+  night_cat:'assets/night_cat.png', night_thief:'assets/night_thief.png', night_thief_in:'assets/night_thief_in.png', sensor_light:'assets/sensor_light.png', cat_mat:'assets/cat_mat.png',
+  hero_umbrella:'assets/hero_umbrella.png', hero_umbrella_walk1:'assets/hero_umbrella_walk1.png', hero_umbrella_walk2:'assets/hero_umbrella_walk2.png',   // 말벌에 1번·2번 쏘였을 때 (붕대)
+  hero_walk1:'assets/hero_walk1.png', hero_walk2:'assets/hero_walk2.png',   // 걷기 두 장 (오른쪽을 봄)
+  hero_carry:'assets/hero_carry.png',   // 두 손을 머리 위로 (화분은 지움 → 실제 화분을 손 뒤에 그림)
+  hero_graft:'assets/hero_graft.png',   // 접목하는 모습 (가위·가지·끈 포함)
+  hero_swat:'assets/hero_swat.png',     // 손을 휘둘러 말벌 쫓기
+};
+['ruby','pink','sun','snow','moon','juliet'].forEach(id=>{
+  for(let s=0;s<5;s++) ART_FILES[`rose_${id}_${s}`]=`assets/rose_${id}_${s}.png`; // 장미 단계별 80×120
+  ART_FILES[`rose_${id}_4a`]=`assets/rose_${id}_4a.png`;   // 만개 두 송이 (왼쪽 꽃 지움)
+  ART_FILES[`rose_${id}_4b`]=`assets/rose_${id}_4b.png`;   // 만개 한 송이
+  for(const k of ['bud','f1','f2','f3','f5','c1b','c1f']) ART_FILES[`rose_${id}_${k}`]=`assets/rose_${id}_${k}.png`;   // 새 그림: 봉오리, 꽃 1·2·3·5송이
+  // 단, 4단계(만개) 그림은 화분째 그림: 2배 크기로 저장, 화분 테두리~바닥 88px, 아래 가운데가 화분 바닥 (drawPot이 그림)
+});
+const ART = {};
+// 그림의 (px,py) 픽셀이 비어 있지 않은지 (클릭 판정용, 그림마다 한 번만 읽어 둠)
+const ART_ALPHA = new Map();
+function artSolid(im, px, py){
+  px=Math.round(px); py=Math.round(py);
+  if(px<0||py<0||px>=im.naturalWidth||py>=im.naturalHeight) return false;
+  let d=ART_ALPHA.get(im);
+  if(!d){
+    try{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight;
+      const g=c.getContext('2d'); g.drawImage(im,0,0); d=g.getImageData(0,0,c.width,c.height).data; }
+    catch(e){ d='box'; }   // 읽을 수 없으면 사각형 전체로 판정
+    ART_ALPHA.set(im,d);
+  }
+  if(d==='box') return true;
+  // 주변 3픽셀 안에 색이 있으면 누른 것으로 (손가락 오차)
+  for(let dy=-6;dy<=6;dy+=3) for(let dx=-6;dx<=6;dx+=3){
+    const X=px+dx, Y=py+dy; if(X<0||Y<0||X>=im.naturalWidth||Y>=im.naturalHeight) continue;
+    if(d[(Y*im.naturalWidth+X)*4+3]>60) return true;
+  }
+  return false;
+}
+// assets/manifest.json 에 실제로 넣은 그림 이름만 적어 두면 그 그림만 불러옵니다. 예: ["pot","rose_ruby_4"]
+// manifest.json을 못 읽으면(네트워크·캐시 문제) 아래 기본 목록으로 그림을 불러옴 → 예전 코드 그림으로 돌아가지 않게
+const ART_DEFAULT = ["bg_spring", "bg_summer", "bg_autumn", "bg_winter", "bg_night", "hero", "hero_1", "hero_2", "wasp", "aphid", "grub", "pot", "pot_cutting", "pot_sprout", "pot_grow", "pot_bare", "pot_cover", "rose_ruby_bud", "rose_ruby_f1", "rose_ruby_f2", "rose_ruby_f3", "rose_ruby_f5", "rose_pink_bud", "rose_pink_f1", "rose_pink_f2", "rose_pink_f3", "rose_pink_f5", "rose_sun_bud", "rose_sun_f1", "rose_sun_f2", "rose_sun_f3", "rose_sun_f5", "rose_snow_bud", "rose_snow_f1", "rose_snow_f2", "rose_snow_f3", "rose_snow_f5", "rose_moon_bud", "rose_moon_f1", "rose_moon_f2", "rose_moon_f3", "rose_moon_f5", "rose_juliet_bud", "rose_juliet_f1", "rose_juliet_f2", "rose_juliet_f3", "rose_juliet_f5", "hero_walk1", "hero_walk2", "hero_carry", "hero_graft", "hero_swat", "rose_ruby_c1b", "rose_ruby_c1f", "rose_pink_c1b", "rose_pink_c1f", "rose_sun_c1b", "rose_sun_c1f", "rose_snow_c1b", "rose_snow_c1f", "rose_moon_c1b", "rose_moon_c1f", "rose_juliet_c1b", "rose_juliet_c1f"];
+// 처음 열 때 코드 그림이 잠깐 보였다가 바뀌지 않게, 지금 화면에 필요한 그림이 다 올 때까지 '준비 중' 화면을 보여 줌 (최대 12초)
+let ART_READY=false, ART_NEED=null, ART_DONE=0;
+const ART_T0=performance.now();
+setTimeout(()=>{ ART_READY=true; },12000);
+function loadArt(list){
+  // 한꺼번에 많이 요청하면 아티팩트 서버가 일부를 막음 → 3개씩 차례로, 실패하면 여러 번 다시 시도
+  const want=(Array.isArray(list)&&list.length?list:ART_DEFAULT).filter(k=>ART_FILES[k] && !ART[k]);
+  const used=new Set((S&&S.pots||[]).filter(Boolean).map(p=>p.sp));   // 지금 화분에 있는 품종의 장미 그림
+  const usedRose=k=>{ const m=/^rose_([a-z]+)_/.exec(k); return !!m && used.has(m[1]); };
+  const pri=k=>k.startsWith('bg_')?0 : k.startsWith('hero')||k.startsWith('pot')?1 : usedRose(k)?1.5 : 2;   // 배경·주인공·화분·지금 장미 먼저
+  const queue=[...new Set(want)].sort((x,y)=>pri(x)-pri(y));
+  ART_NEED=new Set(queue.filter(k=>pri(k)<2 && !k.startsWith('w_') && !k.startsWith('hero_umbrella'))); ART_DONE=0;
+  if(!ART_NEED.size) ART_READY=true;
+  let running=0;
+  const next=()=>{
+    while(running<3 && queue.length){
+      const k=queue.shift(); running++;
+      let tries=0; const im=new Image();
+      const done=()=>{ running--; if(ART_NEED.has(k) && ++ART_DONE>=ART_NEED.size) ART_READY=true; next(); };
+      im.onload=()=>{ ART[k]=im; done(); };
+      im.onerror=()=>{ if(++tries<8) setTimeout(()=>{ im.src=ART_FILES[k]+'?r='+tries; }, 600*tries); else done(); };
+      im.src=ART_FILES[k];
+    }
+  };
+  next();
+}
+fetch('assets/manifest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(loadArt).catch(()=>loadArt(null));
+
+/* ================= 게임 자료 ================= */
+// price = 꽃 세 송이 판매가 (실제 절화 시세 송이당 1천~1만5천 원 정도). 비쌀수록 키우기 어려움: speed 성장 속도, thirst 물, feed 비료 소모, aphid 진딧물·굼벵이, wild 가지, frail 피해 배율
+const SPECIES = [
+  {id:'ruby',   name:'루비 미니',     color:'#C8213F', dark:'#7E0F26', seed:500,    price:3000,   speed:1.3,  thirst:0.9, feed:0.8, aphid:0.6, wild:0.8, frail:0.7,  blooms:3, desc:'작고 아주 튼튼해요. 처음 키우기 좋아요.'},
+  {id:'pink',   name:'핑크 클라이머', color:'#E86F9A', dark:'#A83A63', seed:2000,   price:6000,   speed:1.1,  thirst:1.0, feed:0.9, aphid:0.8, wild:1.6, frail:0.85, blooms:3, desc:'가지가 빨리 자라 가지치기를 자주 해야 해요.'},
+  {id:'sun',    name:'선샤인',        color:'#F2C230', dark:'#B8860B', seed:5000,   price:9000,  speed:1.0,  thirst:1.0, feed:1.0, aphid:1.1, wild:1.0, frail:1.0,  blooms:2, desc:'무난하지만 벌레가 조금 꼬여요.'},
+  {id:'snow',   name:'스노우 화이트', color:'#F7F3EA', dark:'#BDB29A', seed:30000,  price:18000,  speed:0.85, thirst:1.35,feed:1.3, aphid:1.4, wild:1.1, frail:1.25, blooms:2, desc:'물과 비료를 많이 먹고 벌레에 약해요.'},
+  {id:'moon',   name:'블루 문',       color:'#9C88C9', dark:'#5E4B8B', seed:90000,  price:30000, speed:0.7,  thirst:1.2, feed:1.6, aphid:1.7, wild:1.2, frail:1.5,  blooms:1, desc:'비싸게 팔리지만 예민해요. 비료를 자주 주고 방제를 챙기세요.'},
+  {id:'juliet', name:'줄리엣',        color:'#F6B48C', dark:'#B8603A', seed:200000, price:45000, speed:0.6,  thirst:1.4, feed:1.9, aphid:2.0, wild:1.3, frail:1.8,  blooms:2, desc:'가장 귀한 장미. 병충해에 자주 시달리고 손이 아주 많이 가요.'},
+];
+const SP = Object.fromEntries(SPECIES.map(s=>[s.id,s]));
+// 비싼 품종일수록 삽목·접목이 잘 안 됨. 봄·가을 기준 값이고, 더운 여름엔 삽목 ×0.5·접목 ×0.65, 겨울엔 둘 다 실패
+const PROP_RATE = { ruby:{cut:0.90,graft:0.85}, pink:{cut:0.75,graft:0.75}, sun:{cut:0.60,graft:0.65},
+                    snow:{cut:0.35,graft:0.45}, moon:{cut:0.22,graft:0.30}, juliet:{cut:0.10,graft:0.15} };
+const PROP_SEASON = { cut:[1,0.5,1,0], graft:[1,0.65,1,0] };   // 봄·여름·가을·겨울
+function propRate(sp, kind){ const r=(PROP_RATE[sp]||{cut:0.5,graft:0.6})[kind]; return r*PROP_SEASON[kind][seasonOf(dayOf(S.hours))]; }
+const pct = r => Math.round(r*100)+'%';
+const ROOT_HOURS = 72;   // 삽목 뒤 뿌리 내렸는지 알기까지 3일
+const STAGES = ['어린 새싹','새싹','성장','꽃봉오리','개화'];
+const STAGE_DAYS = [2,3,3,2];          // 좋은 조건에서 다음 단계까지 걸리는 날
+const SEASONS = ['봄','여름','가을','겨울'];
+const SEASON_DAYS = 12;
+const REAL_SEC_PER_DAY = 30;           // 1배속에서 하루 = 30초
+const GOAL = 10000000;                 // 꽃집 sanjinee를 여는 데 드는 돈 (천만 원)
+const FERT_COST = 1000, SPRAY_COST = 500, HOSPITAL_FEE = 30000, COVER_COST = 1500, DRIP_COST = 40000;
+const MAT_COST = 15000, LIGHT_COST = 30000;   // 밤 대비 용품: 고양이 기피 매트, 센서등 (한 번 사면 계속)
+const NIGHT_TYPES = ['cat','thief'];
+// 중간 목표: 누적 판매가 이 금액을 넘으면 보상. 화분 칸 +1 (6개 → 10개, 바닥 20칸에서 주인공이 모든 화분에 다가갈 수 있는 최대) · 자동 물주기 1개 무료
+const MILESTONES = [{at:200000,kind:'pot'},{at:500000,kind:'pot'},{at:1000000,kind:'pot'},{at:2000000,kind:'pot'},{at:3500000,kind:'drip'},{at:6000000,kind:'drip'}];
+const HEAL_HOURS = 72;   // 쏘인 뒤 붕대 하나가 풀리기까지 (게임 시간 3일)
+const SAVE_KEY = 'rose-game-v1';
+const COLS = 3, ROWS = 2, NPOT0 = COLS*ROWS, NPOT_MAX = NPOT0 + 4;   // 처음 화분 6개, 중간 목표마다 늘어 최대 10개
+const C0=-1, C1=3, R0=-1, R1=2;                // 베란다 바닥 5×4칸
+const inGrid=(c,r)=>Number.isInteger(c)&&Number.isInteger(r)&&c>=C0&&c<=C1&&r>=R0&&r<=R1;
+// 처음 배치: 화면에서 앞뒤 두 줄 지그재그 (같은 줄은 80px, 앞뒤 줄은 40px 엇갈려 장미가 덜 겹침)
+const DEFAULT_POS=[{c:-1,r:1},{c:0,r:0},{c:1,r:-1},{c:1,r:2},{c:2,r:1},{c:3,r:0}];
+const defaultPos=()=>DEFAULT_POS.map(q=>({...q}));
+const oldDefaultPos=pos=>pos.every((q,i)=>q.c===i%COLS&&q.r===Math.floor(i/COLS));   // 예전 3×2 붙은 배치
+const HERO_HOME={c:0,r:2};
+// 화분 N개 배치: 주인공 집 칸에서 걸어갈 수 있는 빈 칸이 화분마다 옆에 있어야 함. 지금 자리를 가장 많이 그대로 두는 배치를 고름
+const NB4=[[0,1],[1,0],[-1,0],[0,-1]], ckey=(c,r)=>c+','+r;
+// 바닥 칸을 비트로: 칸 번호 = (r-R0)*5 + (c-C0)
+const GC=C1-C0+1, GN=GC*(R1-R0+1), HOME_BIT=(HERO_HOME.r-R0)*GC+(HERO_HOME.c-C0);
+const GNB=Array.from({length:GN},(_,k)=>{ const c=k%GC, r=(k-c)/GC; return NB4.map(([dc,dr])=>[c+dc,r+dr]).filter(([x,y])=>x>=0&&x<GC&&y>=0&&y<=R1-R0).map(([x,y])=>y*GC+x); });
+function layoutOkBits(m){   // m: 화분이 있는 칸 비트
+  let seen=1<<HOME_BIT; const st=[HOME_BIT];
+  while(st.length){ const k=st.pop(); for(const n of GNB[k]) if(!(m>>n&1) && !(seen>>n&1)){ seen|=1<<n; st.push(n); } }
+  for(let k=0;k<GN;k++) if(m>>k&1 && !GNB[k].some(n=>seen>>n&1)) return false;
+  return true;
+}
+function combos(n,k,f){ const a=[]; (function rec(x){ if(a.length===k){ f(a); return; } for(let y=x;y<=n-(k-a.length);y++){ a.push(y); rec(y+1); a.pop(); } })(0); }
+// pos(지금 자리)에 칸 하나를 더해 N개 자리를 만듦. 옮기는 화분이 가장 적은 배치부터 찾고, 그중 화분끼리 덜 붙은 배치(진딧물이 덜 번짐)
+function arrange(pos, N){
+  const bit=q=>(q.r-R0)*GC+(q.c-C0), cur=pos.map(bit), curM=cur.reduce((m,k)=>m|1<<k,0);
+  const free=[...Array(GN).keys()].filter(k=>k!==HOME_BIT && !(curM>>k&1));
+  const adj=m=>{ let n=0; for(let k=0;k<GN;k++) if(m>>k&1) for(const x of GNB[k]) if(m>>x&1) n++; return n; };
+  for(let mv=0; mv<=pos.length; mv++){
+    let best=null, bs=1e9;
+    const need=mv+N-pos.length;
+    if(free.length<need) continue;
+    const homeIdx=cur.indexOf(HOME_BIT);
+    combos(cur.length, mv, rm=>{
+      if(homeIdx>=0 && !rm.includes(homeIdx)) return;   // 주인공 집 칸에 놓인 화분은 옮김
+      const base=rm.reduce((m,i)=>m&~(1<<cur[i]), curM);
+      combos(free.length, need, ad=>{
+        const m=ad.reduce((x,k)=>x|1<<free[k], base);
+        if(!layoutOkBits(m)) return;
+        const a=adj(m); if(a<bs){ bs=a; best={rm:rm.slice(), add:ad.map(k=>free[k])}; }
+      });
+    });
+    if(best){
+      const cell=k=>({c:k%GC+C0, r:Math.floor(k/GC)+R0}), left=best.add.map(cell);
+      const out=pos.map((q,i)=>best.rm.includes(i) ? null : {c:q.c, r:q.r});
+      out.forEach((q,i)=>{ if(q) return; left.sort((a,b)=>Math.abs(a.c-pos[i].c)+Math.abs(a.r-pos[i].r)-Math.abs(b.c-pos[i].c)-Math.abs(b.r-pos[i].r)); out[i]=left.shift(); });
+      while(out.length<N) out.push(left.shift());
+      return out;
+    }
+  }
+  return null;
+}
+const POT_K=0.72;   // 화분·장미 그림 크기 비율
+let HERO=null;   // 주인공 (아래 '주인공' 구역)
+
+const TOOLS = [
+  {id:'graft', name:'접목',   cost:'무료'},
+  {id:'water', name:'물',     cost:'무료'},
+  {id:'fert',  name:'비료',   cost:'₩1,000'},
+  {id:'prune', name:'가지치기', cost:'무료'},
+  {id:'spray', name:'방제',   cost:'₩500'},
+  {id:'cut',   name:'삽목',   cost:'무료'},
+  {id:'move',  name:'옮기기', cost:'무료'},
+  {id:'sell',  name:'판매',   cost:''},
+];
+
+/* ================= 상태 ================= */
+function newPot(species, stage){
+  return {sp:species, stage:stage, grow:0, water:60, food:50, health:90, wild:0, aphid:0, grub:0, bloomAge:0, cover:false};
+}
+function freshState(){
+  const pots = Array(NPOT0).fill(null);
+  pots[0] = newPot('ruby',1);
+  return {v:1, hours:8, money:10000, earned:0, stings:0, healAt:0, pots, sel:0, pos:defaultPos(), hero:{...HERO_HOME},
+          weather:null, wasp:null, cutting:null, scion:null, speed:1, goalShown:false,
+          drip:Array(NPOT0).fill(false), ms:0, dripFree:0, order:null, orderNext:30, stats:newStats(), sound:true, vib:true, gear:{mat:false, light:false}, nightEv:null, frost:null};
+}
+function newStats(){ return {sold:{}, best:{}, grown:{}, seasonEarn:[0,0,0,0], orders:0, missed:0, dead:0, night:{cat:0,thief:0,frost:0,fled:0}}; }
+function fixStats(o){
+  const st=(o.stats && typeof o.stats==='object') ? o.stats : newStats();
+  for(const k of ['sold','best','grown']) if(!st[k] || typeof st[k]!=='object') st[k]={};
+  for(const k of ['sold','best']) for(const sp in st[k]) if(!SP[sp] || !Number.isFinite(st[k][sp])) delete st[k][sp];
+  for(const sp in st.grown) if(!SP[sp]) delete st.grown[sp];
+  if(!Array.isArray(st.seasonEarn) || st.seasonEarn.length!==4 || !st.seasonEarn.every(Number.isFinite)) st.seasonEarn=[0,0,0,0];
+  for(const k of ['orders','missed','dead']) if(!Number.isFinite(st[k])) st[k]=0;
+  if(!st.night || typeof st.night!=='object') st.night={};
+  for(const k of ['cat','thief','frost','fled']) if(!Number.isFinite(st.night[k])) st.night[k]=0;
+  o.stats=st;
+}
+let S;
+const NUMS=['stage','grow','water','food','health','wild','aphid','grub','bloomAge'];
+function valid(o){
+  if(!o || o.v!==1 || !Array.isArray(o.pots) || o.pots.length<NPOT0 || o.pots.length>NPOT_MAX) return false;
+  if(![o.hours,o.money,o.earned,o.stings,o.sel].every(Number.isFinite)) return false;
+  const N=o.pots.length;
+  if(o.sel<0 || o.sel>=N) o.sel=0;
+  if(![0,1,3].includes(o.speed)) o.speed=1;
+  if(o.cutting && !SP[o.cutting]) o.cutting=null;
+  if(o.scion && !(SP[o.scion.sp] && Number.isFinite(o.scion.until))) o.scion=null;
+  if(o.wasp && !Number.isFinite(o.wasp.leaveAt)) o.wasp=null;
+  if(o.tyPlan && !(Number.isFinite(o.tyPlan.yr) && Number.isFinite(o.tyPlan.day))) o.tyPlan=null;
+  if(!Number.isFinite(o.covers) || o.covers<0) o.covers=0; o.covers=Math.floor(o.covers);
+  // 화분 위치(예전 저장에는 없음): 격자 안·겹치지 않아야 함
+  if(!Array.isArray(o.pos) || o.pos.length!==N || !o.pos.every(q=>q&&inGrid(q.c,q.r))
+     || new Set(o.pos.map(q=>q.c+','+q.r)).size!==N || (N===NPOT0 && oldDefaultPos(o.pos))){
+    o.pos=defaultPos();
+    if(N>NPOT0){ const a=arrange(o.pos, N);
+      if(a) o.pos=a;
+      else for(let r=R0;r<=R1 && o.pos.length<N;r++) for(let c=C0;c<=C1 && o.pos.length<N;c++)   // 그래도 안 되면 빈 칸을 차례로 (저장은 지우지 않음)
+        if(!(c===HERO_HOME.c&&r===HERO_HOME.r) && !o.pos.some(q=>q.c===c&&q.r===r)) o.pos.push({c,r}); }
+  }
+  // 예전 저장에 없는 값: 자동 물주기·손님 주문·기록·소리
+  o.drip = Array.from({length:N},(_,k)=>!!(Array.isArray(o.drip) && o.drip[k]));
+  if(o.order && !(SP[o.order.sp] && ['n','got','until','bonus'].every(k=>Number.isFinite(o.order[k])) && o.order.n>=1 && o.order.until<=o.hours+24*10)) o.order=null;
+  if(!Number.isFinite(o.orderNext)) o.orderNext=o.hours+24;
+  fixStats(o);
+  if(typeof o.sound!=='boolean') o.sound=true;
+  if(typeof o.vib!=='boolean') o.vib=true;
+  // 밤 사건: 용품·오늘 밤 일정·서리 예보
+  o.gear = {mat:!!(o.gear&&o.gear.mat), light:!!(o.gear&&o.gear.light)};
+  if(o.nightEv && !(Number.isFinite(o.nightEv.end) && o.nightEv.end<=o.hours+30 && Array.isArray(o.nightEv.ev)
+     && o.nightEv.ev.every(e=>e && NIGHT_TYPES.includes(e.type) && Number.isFinite(e.at) && Number.isInteger(e.i) && e.i>=-1 && e.i<N))) o.nightEv=null;
+  if(o.frost && !(Number.isFinite(o.frost.at) && Number.isFinite(o.frost.clear) && o.frost.at<=o.hours+48 && o.frost.clear<=o.hours+72)) o.frost=null;
+  o.ms = Number.isFinite(o.ms) ? Math.floor(o.ms) : 0;   // 받은 중간 목표 보상 수 (화분 칸 수와 맞춤)
+  const potMs=MILESTONES.filter(m=>m.kind==='pot').length;
+  if(o.ms<N-NPOT0 || (o.ms<=potMs && o.ms!==N-NPOT0) || o.ms>MILESTONES.length) o.ms=N-NPOT0;
+  o.dripFree = Number.isFinite(o.dripFree) && o.dripFree>0 ? Math.floor(o.dripFree) : 0;
+  if(!o.hero || !inGrid(o.hero.c,o.hero.r)) o.hero={...HERO_HOME};
+  if(o.goalShown && o.earned<GOAL) o.goalShown=false;   // 목표가 천만 원으로 바뀜
+  // 예전 저장에 없는 값: 굼벵이·보온덮개·붕대 풀리는 시각
+  o.pots.forEach(q=>{ if(q && typeof q==='object'){ if(!Number.isFinite(q.grub)) q.grub=0; q.cover=!!q.cover; if(![1,2,3,5].includes(q.flowers)) q.flowers=3; q.cutOne = !!q.cutOne && (q.stage===3||q.stage===4); if(!q.cutOne) delete q.cutOne; if(q.root && !SP[q.root]) q.root=null;
+    if(q.rooting){
+      if(!(Number.isFinite(q.rooting.until) && Number.isFinite(q.rooting.rate))) delete q.rooting;
+      else{ q.stage=0; q.cover=false; q.rooting.ok=!!q.rooting.ok; q.rooting.until=Math.min(q.rooting.until, o.hours+ROOT_HOURS); }
+    } } });
+  if(o.stings>0 && !Number.isFinite(o.healAt)) o.healAt=o.hours+HEAL_HOURS;
+  return o.pots.every(p=>p===null || (p && SP[p.sp] && NUMS.every(k=>Number.isFinite(p[k])) && p.stage>=0 && p.stage<=4));
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(raw){ const o = JSON.parse(raw); if(valid(o)){
+      if(o.wasp) o.wasp.born = -1e9;          // performance.now()는 새로고침하면 0부터 다시 시작
+      return o; } }
+  }catch(e){}
+  return freshState();
+}
+function save(){
+  if(HERO){ const k=heroCell(); S.hero={c:k.c, r:k.r}; }
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){}
+}
+S = load();
+
+/* ================= 유틸 ================= */
+const $ = id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const won = n=>'₩'+Math.round(n).toLocaleString('ko-KR');
+const dayOf = h=>Math.floor(h/24)+1;
+const seasonOf = d=>Math.floor((d-1)/SEASON_DAYS)%4;
+// 진딧물이 번지는 이웃 = 바닥에서 상하좌우로 붙은 화분 (들고 있는 화분은 제외)
+function neighbors(i){
+  if(HERO && HERO.carry===i) return [];
+  const a=S.pos[i], out=[];
+  for(let j=0;j<S.pots.length;j++){
+    if(j===i || (HERO && HERO.carry===j)) continue;
+    const b=S.pos[j];
+    if(Math.abs(a.c-b.c)+Math.abs(a.r-b.r)===1) out.push(j);
+  }
+  return out;
+}
+function toast(msg){
+  const d=document.createElement('div'); d.textContent=msg; $('toast').appendChild(d);
+  setTimeout(()=>d.remove(),2900);
+  while($('toast').children.length>3) $('toast').firstChild.remove();
+}
+
+/* ================= 소리·진동 ================= */
+// 효과음은 파일 없이 브라우저에서 바로 만듦. 메뉴에서 끄고 켤 수 있음
+const SND={ac:null};
+function audio(){
+  if(!SND.ac){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; try{ SND.ac=new A(); }catch(e){ return null; } }
+  if(SND.ac.state==='suspended') SND.ac.resume().catch(()=>{});
+  return SND.ac;
+}
+document.addEventListener('pointerdown',()=>{ SND.touched=true; if(S && S.sound) audio(); },{passive:true});   // 폰은 처음 누를 때 소리를 켤 수 있음
+function tone(ac,f,at,dur,type,vol,f2){
+  const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+at;
+  o.type=type; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+const SFX={
+  water:ac=>{ [0,0.07,0.14].forEach((d,k)=>tone(ac,880-k*120,d,0.09,'sine',0.12,420-k*40)); },
+  fert:ac=>{ tone(ac,260,0,0.08,'triangle',0.12); tone(ac,220,0.09,0.08,'triangle',0.1); },
+  prune:ac=>{ tone(ac,1500,0,0.04,'square',0.05); tone(ac,1200,0.08,0.04,'square',0.05); },
+  spray:ac=>{ tone(ac,600,0,0.25,'sawtooth',0.025,1800); },
+  sell:ac=>{ tone(ac,988,0,0.08,'square',0.07); tone(ac,1319,0.08,0.28,'square',0.07); },
+  bloom:ac=>{ [523,659,784,1047].forEach((f,k)=>tone(ac,f,k*0.07,0.35,'sine',0.1)); },
+  order:ac=>{ tone(ac,784,0,0.12,'triangle',0.12); tone(ac,988,0.12,0.12,'triangle',0.12); tone(ac,1175,0.24,0.3,'triangle',0.12); },
+  goal:ac=>{ [523,659,784,1047,1319].forEach((f,k)=>tone(ac,f,k*0.09,0.5,'triangle',0.11)); },
+  wasp:ac=>{ tone(ac,190,0,0.7,'sawtooth',0.04,230); tone(ac,200,0.05,0.6,'sawtooth',0.03,175); },
+  sting:ac=>{ tone(ac,140,0,0.3,'square',0.12,55); },
+  warn:ac=>{ tone(ac,660,0,0.15,'triangle',0.1); tone(ac,520,0.17,0.2,'triangle',0.1); },
+  fail:ac=>{ tone(ac,330,0,0.25,'triangle',0.1,200); },
+  cat:ac=>{ tone(ac,600,0,0.2,'triangle',0.09,900); tone(ac,900,0.2,0.35,'triangle',0.09,480); },
+  thief:ac=>{ [0,0.18,0.36].forEach(d=>{ tone(ac,1250,d,0.09,'square',0.05); tone(ac,880,d+0.09,0.09,'square',0.05); }); },
+  frost:ac=>{ [1568,1319,1175].forEach((f,k)=>tone(ac,f,k*0.12,0.4,'sine',0.06)); },
+};
+const VIB={cat:[60,40,60], thief:[90,40,90], frost:[40], sting:[90,50,140], wasp:[60,40,60], goal:[40,30,40,30,80], order:[40,30,60], warn:[50]};
+function sfx(kind){
+  if(!S || paused) return;   // 병원에 있는 사흘(창이 열린 채 빨리 돌림) 동안은 조용히
+  if(S.sound && SND.touched && SFX[kind]){ const ac=audio(); if(ac) try{ SFX[kind](ac); }catch(e){} }
+  if(S.vib && VIB[kind] && navigator.vibrate) try{ navigator.vibrate(VIB[kind]); }catch(e){}
+}
+
+/* ================= 중간 목표 ================= */
+const nextMilestone=()=>MILESTONES[S.ms]||null;
+function checkMilestones(){
+  if(HERO && (HERO.carry>=0 || HERO.job || HERO.anim || HERO.arrive || HERO.path.length || HERO.queue.some(q=>q.tool==='move'))) return 0;   // 걷거나 일하는 중엔 끝난 뒤에 (5초 저장 주기에 다시 확인)
+  let got=0;
+  while(nextMilestone() && S.earned>=nextMilestone().at){
+    const m=nextMilestone();
+    if(m.kind==='pot'){
+      const N=S.pots.length+1, a=N<=NPOT_MAX && arrange(S.pos, N); if(!a) break;
+      const moved=S.pos.filter((q,k)=>q.c!==a[k].c||q.r!==a[k].r).length;
+      S.pos=a; S.pots.push(null); S.drip.push(false); MOVE_SEL=-1;
+      if(HERO) heroToFree();
+      toast(`중간 목표 ${won(m.at)} 달성! 화분 칸이 하나 늘었어요(${N}번).`+(moved?` 자리가 모자라 화분 ${moved}개를 옮겨 놓았어요.`:'')+' 빈 화분을 눌러 모종을 심어요.');
+      if(typeof cv!=='undefined') fx(N-1,'새 화분','#B5173A');
+    }else{
+      S.dripFree=(S.dripFree||0)+1;
+      toast(`중간 목표 ${won(m.at)} 달성! 자동 물주기 1개를 무료로 받았어요. 화분을 고르고 아래 단추로 달아요.`);
+    }
+    S.ms++; got++;
+  }
+  if(got) sfx('goal');
+  return got;
+}
+
+/* ================= 밤 사건 ================= */
+// 해가 지면 그날 밤에 올 손님을 정함: 길고양이(화분을 넘어뜨림)·꽃 도둑(핀 꽃을 꺾어 감). 주인공은 자고 있어 막을 수 없고,
+// 낮에 산 용품으로만 줄일 수 있음. 서리는 아침에 예보 → 해 지기 전에 보온덮개를 씌우면 막음
+const nightOutAt=h=>{ const [up,dn]=SUN[seasonOf(dayOf(h))], hr=((h%24)+24)%24; return hr<up || hr>=dn+1; };
+function planNight(){
+  const day=dayOf(S.hours), season=seasonOf(day), hr=S.hours%24;
+  const end = (hr<12 ? (day-1)*24 : day*24) + SUN[seasonOf(hr<12?day:day+1)][0];   // 다음 해 뜨는 시각
+  const ev=[], span=end-S.hours;
+  const at=()=>S.hours+1+Math.random()*Math.max(0.5,span-3);
+  if(season!==3 && S.pots.some(Boolean)){
+    const pc=[0.16,0.08,0.16,0][season]*(S.gear.mat?0.25:1);
+    if(Math.random()<pc) ev.push({type:'cat', at:at(), i:-1, done:false, mat:!!S.gear.mat});
+  }
+  const blooms=S.pots.filter(p=>p&&!p.rooting&&p.stage===4).length;
+  if(blooms && season!==3){
+    const pt=Math.min(0.14, 0.05+0.02*blooms)*(S.gear.light?0.5:1);
+    if(Math.random()<pt) ev.push({type:'thief', at:at(), done:false, flee:!!S.gear.light});
+  }
+  if(ev.length===2 && Math.abs(ev[0].at-ev[1].at)<3) ev[1].at=Math.min(end-0.5, ev[0].at+3);
+  const catPick=()=>{ const c=S.pots.map((p,i)=>p&&!p.rooting?i:-1).filter(i=>i>=0); return c.length?c[Math.floor(Math.random()*c.length)]:-1; };
+  ev.forEach(e=>{ e.i = e.type==='cat' ? catPick() : thiefPick(); });
+  if(ev.some(e=>e.i<0)) ev.splice(0,ev.length,...ev.filter(e=>e.i>=0));
+  S.nightEv={end, ev};
+}
+function thiefPick(){ let best=-1, bv=-1; S.pots.forEach((p,i)=>{ if(p&&!p.rooting&&p.stage===4){ const v=sellPrice(p); if(v>bv){ bv=v; best=i; } } }); return best; }
+function nightHit(e){
+  e.done=true;
+  if(e.type==='cat'){
+    if(S.gear.mat && !e.mat && Math.random()<0.75){ toast('길고양이가 기피 매트를 밟고 놀라 돌아갔어요.'); return; }   // 밤 일정이 정해진 뒤에 산 매트
+    let i=e.i; if(!(S.pots[i] && !S.pots[i].rooting)){ const c=S.pots.map((p,k)=>p&&!p.rooting?k:-1).filter(k=>k>=0); if(!c.length) return; i=e.i=c[Math.floor(Math.random()*c.length)]; }
+    const p=S.pots[i], sp=traits(p);
+    p.water=Math.max(0,p.water-40); p.food=Math.max(0,p.food-25); p.health=clamp(p.health-15*sp.frail,1,100);
+    let broke=false; if(p.stage===4){ p.stage=2; p.grow=40; p.bloomAge=0; delete p.cutOne; broke=true; }
+    S.stats.night.cat++;
+    if(typeof cv!=='undefined') fx(i,'와장창','#8A6D4A');
+    toast(`길고양이가 ${i+1}번 화분을 넘어뜨렸어요. 흙이 쏟아져 물·비료가 줄었어요${broke?' — 핀 꽃도 꺾였어요':''}. (고양이 기피 매트로 줄일 수 있어요)`); sfx('cat');
+  }else if(e.type==='thief'){
+    if(e.flee || S.gear.light){ e.flee=true; S.stats.night.fled++; toast('센서등이 켜지자 꽃 도둑이 놀라 달아났어요!'); sfx('thief'); return; }
+    let best=e.i; if(!(S.pots[best] && !S.pots[best].rooting && S.pots[best].stage===4)) best=thiefPick();   // 정해 둔 꽃이 없어졌으면 다른 꽃
+    if(best<0) return;
+    const bv=sellPrice(S.pots[best]);
+    const p=S.pots[best]; e.i=best;
+    p.stage=2; p.grow=40; p.bloomAge=0; delete p.cutOne;
+    S.stats.night.thief++;
+    if(typeof cv!=='undefined') fx(best,'도둑!','#B5173A');
+    toast(`꽃 도둑이 ${best+1}번 ${SP[p.sp].name} 꽃을 꺾어 갔어요 (약 ${won(bv)}). 센서등을 달면 막을 수 있어요.`); sfx('thief');
+  }
+}
+// 서리: 초봄(봄 1~4일)·늦가을(가을 9~12일) 밤에 가끔. 아침에 예보, 새벽 3시에 내림, 해 뜨고 2시간 뒤 녹음
+function planFrost(day){
+  const season=seasonOf(day), d=(day-1)%SEASON_DAYS+1;
+  if((S.frost && !S.frost.done) || !((season===0&&d<=4) || (season===2&&d>=9&&d<=11))) return;   // 가을 12일 밤은 곧 겨울
+  if(Math.random()>=0.3) return;
+  const at=day*24+3, clear=day*24+SUN[seasonOf(day+1)][0]+2;
+  S.frost={at, clear, done:false};
+  toast('오늘 밤 서리 예보! 해가 지기 전에 보온덮개를 씌워 주세요. 덮개 없는 새싹·봉오리가 얼어요.'); sfx('warn');
+}
+function frostHit(){
+  S.frost.done=true;
+  let n=0;
+  S.pots.forEach((p,i)=>{ if(!p || p.cover || p.rooting) return;   // 삽목 중인 삽수는 덮개를 못 씌우고 흙 속이라 괜찮음
+    const sp=traits(p); n++;
+    p.health=clamp(p.health-20*sp.frail,1,100);
+    if(p.stage===4) p.bloomAge+=2;                       // 핀 꽃은 얼어서 빨리 시듦
+    else if(!p.rooting) p.grow=Math.max(0,p.grow-(p.stage===3?30:20));
+  });
+  if(n){ S.stats.night.frost++; toast(`새벽에 서리가 내렸어요. 덮개 없는 화분 ${n}개가 얼었어요.`); }
+  else toast('새벽에 서리가 내렸지만 보온덮개 덕분에 무사해요.');
+  sfx('frost');
+}
+function frostClear(){
+  if(seasonOf(dayOf(S.hours))!==3){
+    let n=0; S.pots.forEach(p=>{ if(p&&p.cover){ p.cover=false; n++; } });
+    if(n){ S.covers=(S.covers||0)+n; toast(`서리가 녹았어요. 보온덮개 ${n}개를 벗겨 창고에 넣었어요.`); }
+  }
+  S.frost=null;
+}
+function nightTick(prevH){
+  if(!nightOutAt(prevH) && nightOutAt(S.hours) && !S.nightEv) planNight();
+  if(nightOutAt(prevH) && !nightOutAt(S.hours)) planFrost(dayOf(S.hours));   // 서리 예보는 해 뜰 때 (주인공이 나와 있는 낮 동안 대비)
+  if(S.nightEv){
+    for(const e of S.nightEv.ev) if(!e.done && S.hours>=e.at) nightHit(e);
+    if(S.hours>=S.nightEv.end+1) S.nightEv=null;
+  }
+  if(S.frost){
+    if(!S.frost.done && S.hours>=S.frost.at) frostHit();
+    if(S.frost && S.frost.done && S.hours>=S.frost.clear) frostClear();
+  }
+}
+// 밤 대비 용품 가게 (메뉴)
+function openGear(){
+  const item=(id,name,cost,desc,own)=>`<button data-gear="${id}" ${own||S.money<cost?'disabled':''}>
+      <span class="dot" style="background:${id==='mat'?'#6E8B5A':'#E9C46A'}"></span>
+      <span class="t"><b>${name}</b>${desc}</span><span class="p">${own?'설치함':won(cost)}</span></button>`;
+  if(!openModal(`<h2>밤 대비 용품</h2>
+    <p>밤에는 주인공이 자서 베란다를 지킬 수 없어요. 한 번 사 두면 계속 써요. 가진 돈 ${won(S.money)}</p>
+    <div class="shop">${item('mat','고양이 기피 매트',MAT_COST,'난간 앞에 깔아 두면 길고양이가 넘어오는 일이 4분의 1로 줄어요.',S.gear.mat)}
+    ${item('light','센서등',LIGHT_COST,'도둑이 오는 일이 절반으로 줄고, 와도 불이 켜져 꽃을 못 꺾고 달아나요.',S.gear.light)}</div>
+    <div class="row"><button class="btn" id="mClose">닫기</button></div>`)) return;
+  $('sheet').querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.gear, cost=id==='mat'?MAT_COST:LIGHT_COST;
+    if(S.gear[id] || S.money<cost) return;
+    S.money-=cost; S.gear[id]=true; sfx('sell');
+    toast(id==='mat'?'고양이 기피 매트를 깔았어요.':'센서등을 달았어요.'); closeModal(); save(); renderUI();
+  });
+  $('mClose').onclick=closeModal;
+}
+
+/* ================= 손님 주문 ================= */
+// 하루에 한 번 확인: 주문이 없으면 지금 키우는 품종 중 하나로 "○○ n송이, 며칠 안에" 주문이 들어옴. 다 채우면 웃돈
+function newOrder(day){
+  const season=seasonOf(day);
+  if(season===3 || S.order || S.hours<(S.orderNext||0)) return;
+  const owned=[...new Set(S.pots.filter(p=>p&&!p.rooting&&p.stage>=1).map(p=>p.sp))];
+  if(!owned.length) return;
+  const sp=owned[Math.floor(Math.random()*owned.length)];
+  const [lo,hi]=[[3,6],[1,3],[2,4]][season];
+  const n=lo+Math.floor(Math.random()*(hi-lo+1));
+  let until=S.hours+24*(3+Math.floor(Math.random()*3));                      // 3~5일
+  const seasonEnd=(Math.floor((day-1)/SEASON_DAYS)+1)*SEASON_DAYS*24;      // 이 계절이 끝나는 시각
+  if(season===2) until=Math.min(until, seasonEnd);                          // 겨울 전에 끝남
+  if(until-S.hours<36) return;                                              // 너무 촉박하면 다음 계절에
+  const bonus=Math.max(1000, Math.round(SP[sp].price/3*n*0.6/100)*100);
+  S.order={sp, n, got:0, until, bonus};
+  toast(`손님 주문: ${SP[sp].name} ${n}송이를 ${Math.round((until-S.hours)/24)}일 안에 팔면 웃돈 ${won(bonus)}!`); sfx('order');
+}
+function orderSold(sp,k){
+  const o=S.order; if(!o || o.sp!==sp) return;
+  o.got+=k;
+  if(o.got>=o.n){
+    S.money+=o.bonus; S.earned+=o.bonus; S.stats.orders++; S.order=null; S.orderNext=S.hours+12+Math.random()*24;
+    toast(`손님 주문 완료! 웃돈 ${won(o.bonus)}을 받았어요.`); sfx('order');
+  }
+}
+
+/* ================= 시뮬레이션 ================= */
+const seasonMul = {
+  water:[1,1.35,1,0.27], grow:[1.1,1,0.9,0], wild:[1.1,1.2,0.8,0],   // 겨울엔 월동(휴면): 자라지 않음
+  aphid:[1,1.6,1,0], wasp:[0.45,1.05,0.75,0], rain:[0.10,0.15,0.08,0], heat:[0,0.16,0.03,0], typhoon:[0,0,0,0],   // rain: 여름엔 장마로 비가 잦음
+  grub:[1,1.6,1,0], cold:[0,0,0,0.2],   // 태풍·폭염은 여름·가을만, 한파는 겨울만
+};
+
+function weatherActive(type){ return S.weather && S.weather.active && S.weather.type===type; }
+
+function onNewDay(day){
+  const season = seasonOf(day);
+  // 경보 → 실제 날씨
+  if(S.weather){
+    if(S.weather.active && day > (S.weather.until ?? S.weather.day)){
+      toast({heat:'폭염이 지나갔어요.', typhoon:'태풍이 지나갔어요.', cold:'한파가 지나갔어요.', rain:'비가 그쳤어요.'}[S.weather.type]);
+      S.weather=null;
+    }else if(!S.weather.active && day>=S.weather.day){
+      S.weather.active=true;
+      if(S.weather.type==='typhoon') typhoonHit();
+      else if(S.weather.type==='rain'){ S.weather.prepared=true; toast('비가 와요. 빗물이 화분을 적셔서 물·비료·방제는 쉬어요. 주인공은 우산을 썼어요.'); }
+      else if(S.weather.type==='cold') toast(uncovered().length ? '한파 시작! 보온덮개 없는 화분이 얼어요.' : '한파 시작 — 보온덮개 덕분에 버틸 만해요.');
+      else toast(S.weather.prepared ? '폭염 시작 — 차광막 덕분에 버틸 만해요.' : '폭염 시작! 흙이 빨리 말라요.');
+    }
+  }
+  // 태풍: 해마다 여름에 딱 한 번 (여름 3~10일 중 하루)
+  const yr=Math.floor((day-1)/(4*SEASON_DAYS));
+  if(season===1 && S.tyYear!==yr){
+    if(!S.tyPlan || S.tyPlan.yr!==yr) S.tyPlan={yr, day: yr*4*SEASON_DAYS + SEASON_DAYS + 3 + Math.floor(Math.random()*(SEASON_DAYS-6))};   // 여름 4~9일째 (미뤄져도 여름 안에 옴)
+    if(day>=S.tyPlan.day-1 && seasonOf(day+1)===1){
+      if(!S.weather || (S.weather.type==='rain' && !S.weather.active && seasonOf(day+2)!==1)){ S.weather={type:'typhoon', day:day+1, prepared:false, active:false}; S.tyYear=yr; toast('내일 태풍 경보가 내려졌어요. 꽃과 봉오리가 모두 떨어져요.'); }
+      else S.tyPlan.day=day+2;   // 다른 날씨가 있으면 하루 미룸
+    }
+  }
+  if(!S.weather){
+    const r=Math.random();
+    let type=null;
+    if(r < seasonMul.heat[season]) type='heat';
+    else if(r < seasonMul.heat[season]+seasonMul.typhoon[season]) type='typhoon';
+    else if(r < seasonMul.heat[season]+seasonMul.typhoon[season]+seasonMul.cold[season]) type='cold';
+    else if(r < seasonMul.heat[season]+seasonMul.typhoon[season]+seasonMul.cold[season]+seasonMul.rain[season]) type='rain';
+    if(type && seasonOf(day+1)!==season) type=null;   // 계절이 바뀌는 날로는 경보를 내지 않음
+    if(type){
+      S.weather={type, day:day+1, prepared:false, active:false};
+      let rainDays=1;
+      if(type==='rain'){ rainDays = 1 + Math.floor(Math.random()*(season===1?3:2)); S.weather.until = day+rainDays; S.weather.rainH = 0; }   // 비는 1~2일, 여름 장마는 1~3일
+      if(type!=='rain') sfx('warn');
+      toast({heat:'내일 폭염 경보가 내려졌어요.', typhoon:'내일 태풍 경보가 내려졌어요.', cold:'내일 한파 경보가 내려졌어요. 보온덮개를 씌워 주세요.', rain: rainDays>1 ? `내일부터 ${rainDays}일 동안 비 소식이 있어요.` : '내일 비 소식이 있어요.'}[type]);
+    }
+  }
+  newOrder(day);
+  if((day-1)%SEASON_DAYS===0 && day>1){
+    toast(`${SEASONS[season]}이 왔어요.`);
+    if(season===3 && S.frost){ S.frost=null; }   // 겨울엔 덮개를 계속 씌워 둠
+    if(season===3) toast('영하로 떨어져요. 장미는 잎을 떨구고 월동해요. 보온덮개를 씌워 주세요.');
+    if(season===0 && S.pots.some(q=>q&&q.cover)){ let n=0; S.pots.forEach(q=>{ if(q&&q.cover){ q.cover=false; n++; } }); S.covers=(S.covers||0)+n; toast(`봄이 와서 보온덮개 ${n}개를 벗겨 창고에 넣었어요. 겨울에 다시 써요.`); }
+  }
+}
+
+function traits(p){
+  const s=SP[p.sp], r=p.root && SP[p.root];
+  if(!r || r===s) return s;
+  const o={...s}; for(const k of ['thirst','feed','aphid','wild','frail']) o[k]=(s[k]+r[k])/2;
+  return o;
+}
+function typhoonHit(){
+  const prep = S.weather.prepared;
+  let fell=0;
+  S.pots.forEach(p=>{
+    if(!p || p.rooting) return;
+    const sp=traits(p);
+    p.health = clamp(p.health-(prep?4:32)*sp.frail, 1, 100);
+    if(p.stage>=3){ p.stage=2; p.grow=30; p.bloomAge=0; delete p.cutOne; fell++; }   // 바람막이를 해도 꽃·봉오리는 모두 떨어짐
+    if(!prep && p.stage>=2 && Math.random()<0.4) p.wild=clamp(p.wild+30,0,100);
+  });
+  S.wasp=null;
+  toast((prep ? '태풍이 왔어요. 바람막이 덕분에 줄기는 무사해요' : '태풍이 베란다를 휩쓸었어요') + (fell?` — 화분 ${fell}개의 꽃과 봉오리가 모두 떨어졌어요.`:'.'));
+}
+
+// 겨울 월동: 잎이 지고 꽃봉오리·꽃은 떨어져 앙상한 가지만 남음, 진딧물도 잎과 함께 사라짐
+function winterDrop(){
+  if(seasonOf(dayOf(S.hours))!==3) return;
+  const lost=[];
+  S.pots.forEach((p,i)=>{ if(!p) return; p.aphid=0;
+    if(p.stage>=3){ lost.push(i+1); p.stage=2; p.grow=80; p.bloomAge=0; } delete p.cutOne; });   // 꽃이 있던 화분은 봄에 먼저 핌
+  if(S.wasp) S.wasp=null;
+  if(lost.length) toast(`${lost.join('·')}번 화분의 꽃과 봉오리가 떨어졌어요. 봄까지 월동해요.`);
+}
+function step(dh, opts={}){
+  const dd = dh/24;
+  const before = dayOf(S.hours), prevH = S.hours;
+  S.hours += dh;
+  const day = dayOf(S.hours);
+  if(day!==before) onNewDay(day);
+  const season = seasonOf(day);
+  const heat = weatherActive('heat'), heatPrep = heat && S.weather.prepared, rain = weatherActive('rain');
+  const nightMul = nightLevel(S.hours%24)>=1 ? 0.5 : 1;   // 밤엔 흙이 덜 마름
+  if(rain) S.weather.rainH = (S.weather.rainH||0) + dh;
+
+  if(season===3) winterDrop();
+  S.pots.forEach((p,i)=>{
+    if(!p) return;
+    if(p.rooting){
+      if(S.hours < p.rooting.until) return;   // 뿌리 내리는 중: 자라지도 상하지도 않음
+      if(p.rooting.ok){
+        delete p.rooting; p.stage=0; p.grow=0; p.water=60; p.food=50; p.health=85;
+        toast(`삽목 성공! ${i+1}번 화분 ${SP[p.sp].name} 삽수가 뿌리를 내리고 잎이 나왔어요.`); fx(i,'삽목 성공','#2F6B3A');
+      }else{
+        S.pots[i]=null; toast(`${i+1}번 화분 ${SP[p.sp].name} 삽수가 뿌리를 내리지 못하고 말라 버렸어요.`); fx(i,'실패','#8A6D4A');
+      }
+      return;
+    }
+    const sp = traits(p);
+    // 물·비료·가지
+    const stMul = p.stage>=4 ? 1 : [0.2,0.2,0.4,0.7][p.stage];                 // 비료: 새싹은 1/5, 자랄수록 더 먹음
+    const wStMul = p.stage>=4 ? 1 : [0.512,0.512,0.64,0.8][p.stage];          // 물: 꽃 핀 성목 1 → 봉오리 20% 느림 → 그 전 단계 또 20% → 새싹 또 20%
+    let wMul = sp.thirst*seasonMul.water[season]*(heat?(heatPrep?1.3:2.6):1)*nightMul*wStMul;
+    p.water = clamp(p.water - Math.min(34*wMul, 68)*dd, 0, 100);   // 아무리 더워도 하루 최대 68 → 물은 하루 두 번이면 충분
+    if(rain && !p.cover){ const full = (S.weather.rainH||0) >= 24 ? 100 : 80;   // 하루 넘게 비가 오면 흙이 흠뻑 젖음
+      if(p.water<full) p.water = Math.min(full, p.water + 140*dd); p.aphid = Math.max(0, p.aphid - 12*dd); }   // 빗물: 넘치지 않을 만큼 적시고 진딧물을 씻어 냄
+    if(S.drip[i] && !(rain && !p.cover) && p.water<45) p.water = Math.min(70, p.water + 90*dd);   // 자동 물주기: 마르면 70까지 천천히 채움
+    p.food  = clamp(p.food - 11*(sp.feed??1)*stMul*(season===3?0:1)*dd, 0, 100);   // 겨울(월동)엔 비료가 줄지 않음
+    if(p.stage>=2) p.wild = clamp(p.wild + 11*sp.wild*seasonMul.wild[season]*dd, 0, 100);
+    // 굼벵이 (흙 속, 옆 화분으로 번지지 않음, 겨울엔 잠듦)
+    if(p.grub>0){ if(season!==3) p.grub = clamp(p.grub + 14*sp.aphid*dd, 0, 100); }
+    else if(Math.random() < 0.03*sp.aphid*seasonMul.grub[season]*dd){
+      p.grub = 10; toast(`${i+1}번 화분 흙에 굼벵이가 생겼어요. 방제하세요.`);
+    }
+    // 진딧물
+    if(p.aphid>0){ if(season!==3 && !(rain && !p.cover)) p.aphid = clamp(p.aphid + 22*sp.aphid*dd, 0, 100); }
+    else if(p.stage>=1 && Math.random() < 0.045*sp.aphid*seasonMul.aphid[season]*dd){
+      p.aphid = 8; toast(`${i+1}번 화분에 진딧물이 생겼어요.`);
+    }
+    // 건강
+    let dmg=0;
+    const rainSoak = rain && !p.cover;
+    if(p.water<15) dmg+=26; else if(p.water>95 && !rainSoak) dmg+=10;
+    if(p.food<10) dmg+=8;
+    if(p.wild>70) dmg+=10;
+    dmg += p.aphid*0.35;
+    if(season!==3) dmg += p.grub*0.3;                    // 뿌리를 갉아 먹음 (겨울엔 잠들어 가만히 있음)
+    if(heat && !heatPrep) dmg+=22;
+    if(season===3 && !p.cover) dmg+=7;                   // 겨울 추위
+    if(weatherActive('cold')) dmg += p.cover ? 2 : 35;   // 한파
+    if(dmg>0) p.health -= dmg*sp.frail*dd; else p.health += 8*dd;
+    p.health = clamp(p.health, 0, 100);
+    // 성장
+    if(p.stage<4){
+      let m = sp.speed*seasonMul.grow[season];
+      m *= (p.water>=25 && (p.water<=85 || rainSoak)) ? 1 : 0.3;
+      m *= p.food>15 ? 1 : 0.6;
+      m *= p.wild>70 ? 0.7 : 1;
+      m *= p.aphid>30 ? 0.6 : 1;
+      m *= (season!==3 && p.grub>30) ? 0.6 : 1;
+      m *= p.health/100;
+      p.grow += 100/STAGE_DAYS[p.stage]*m*dd;
+      if(p.stage===3 && season===2 && seasonOf(day+1)===3) p.grow=Math.min(p.grow,99);   // 가을 마지막 날엔 새로 피지 않음 (곧 월동)
+      if(p.grow>=100){
+        p.grow=0; p.stage++;
+        if(p.stage===4){
+          p.bloomAge=0; p.flowers = p.cutOne ? 1 : season===0 ? 5 : season===1 ? (Math.random()<0.5?1:2) : 3;   // 봄 만발, 여름 한두 송이, 가을 그 사이 (한 송이 판 뒤 남은 봉오리는 한 송이)
+          toast(`${i+1}번 ${sp.name}이(가) ${p.flowers}송이 피었어요! 판매할 수 있어요.`); S.stats.grown[p.sp]=true; sfx('bloom');
+        }
+      }
+    }else{
+      p.bloomAge += dd;
+      if(p.bloomAge>5){ p.stage=2; p.grow=40; p.bloomAge=0; delete p.cutOne; toast(`${i+1}번 화분 꽃이 시들어 떨어졌어요.`); }
+    }
+    if(p.health<=0){
+      if(p.cover) S.covers=(S.covers||0)+1;   // 씌워 둔 덮개는 창고로
+      S.pots[i]=null; S.stats.dead++; toast(`${i+1}번 ${sp.name}이(가) 말라 죽었어요.`); sfx('fail');
+    }
+  });
+
+  // 진딧물 번짐
+  if(season!==3) S.pots.forEach((p,i)=>{
+    if(!p || p.aphid<40) return;
+    neighbors(i).forEach(j=>{
+      const q=S.pots[j];
+      if(q && !q.rooting && q.aphid===0 && Math.random() < 0.275*dd){ q.aphid=8; toast(`진딧물이 ${i+1}번에서 ${j+1}번 화분으로 번졌어요.`); }
+    });
+  });
+
+  nightTick(prevH);
+  // 손님 주문 기한
+  if(S.order && S.hours>=S.order.until){ toast(`손님 주문(${SP[S.order.sp].name} ${S.order.n}송이) 기한이 지났어요.`); S.order=null; S.stats.missed++; S.orderNext=S.hours+24; }
+  // 잘라 둔 접수는 하루 지나면 말라 버림
+  if(S.scion && S.hours>=S.scion.until){ S.scion=null; toast('들고 있던 접수(잘라 낸 가지)가 말라 버렸어요.'); }
+  // 붕대: 쏘인 지 3일마다 하나씩 풀림
+  if(S.stings>0 && S.stings<3 && S.hours>=(S.healAt||0)){
+    S.stings--; S.healAt = S.stings>0 ? S.hours+HEAL_HOURS : 0;
+    toast(S.stings ? '팔 하나가 다 나아서 붕대를 풀었어요.' : '다 나았어요. 붕대를 모두 풀었어요.');
+  }
+  // 말벌
+  if(S.wasp){
+    if(S.hours>=S.wasp.leaveAt){ S.wasp=null; if(!waspHidden()) toast('말벌이 떠났어요.'); }   // 쫓거나 방제하지 않으면 2일 동안 머묾 (밤·비엔 숨어 있음)
+  }else if(!opts.noWasp && !weatherActive('typhoon') && !rain && !isNightOut()){
+    const bloomed = S.pots.map((p,i)=>p&&p.stage>=3?i:-1).filter(i=>i>=0);
+    if(bloomed.length && Math.random() < seasonMul.wasp[season]*dd){
+      S.wasp = {leaveAt:S.hours+48, born:performance.now()};   // 베란다를 이리저리 날아다님 (위치는 WF, 저장 안 함)
+      toast('말벌이 날아왔어요! 쫓거나 방제하지 않으면 2일 동안 베란다를 돌아다녀요. 가까이 오면 쏘일 수 있으니 조심!'); sfx('wasp');
+    }
+  }
+}
+
+/* ================= 행동 ================= */
+function sting(){
+  S.stings++; S.healAt = S.hours+HEAL_HOURS;
+  S.wasp=null;
+  shake=12;
+  toast(`말벌에 쏘였어요! (${S.stings}/3)`); sfx('sting');
+  if(HERO){ heroPlay('ouch',0.8); effects.push({...heroScreen(-62),text:'아야!',color:'#B5173A',t:0,kind:'text'}); }
+  if(S.stings>=3){ paused=true; setTimeout(hospital,500); }
+  save(); renderUI();
+}
+
+// 접목 받을 장미(대목) 조건
+function graftTarget(p){
+  return p.rooting ? '아직 뿌리를 내리는 중인 삽수예요.'
+       : p.stage<2 ? '접목은 줄기가 굵어진 성장 단계 장미에만 할 수 있어요.'
+       : p.stage>=3 ? '꽃이나 봉오리가 있는 장미엔 접목하지 않아요. 꽃을 판 뒤에 하세요.'
+       : p.health<50 ? '건강이 50 이상인 장미에만 접목할 수 있어요.' : null;
+}
+// 할 수 없는 행동이면 이유를, 할 수 있으면 null
+function refuse(tool,p){
+  if(weatherActive('rain') && !(p && p.cover)){
+    if(tool==='water') return '비가 와서 물을 줄 필요가 없어요.';
+    if(tool==='fert')  return '비에 비료가 씻겨 내려가요. 비가 그친 뒤에 주세요.';
+    if(tool==='spray') return '비에 방제약이 씻겨 내려가요. 비가 그친 뒤에 하세요.';
+  }
+  if(p && p.rooting) return `삽수가 뿌리를 내리는 중이에요. ${Math.max(1,Math.ceil(p.rooting.until-S.hours))}시간 뒤 결과를 알 수 있어요.`;
+  switch(tool){
+    case 'fert':  return S.money<FERT_COST ? '비료 살 돈이 모자라요.' : null;
+    case 'prune': return p.stage<2 ? '아직 자를 가지가 없어요.' : null;
+    case 'spray': return S.money<SPRAY_COST ? '방제약 살 돈이 모자라요.' : null;
+    case 'cut':   return S.cutting ? '이미 삽수를 들고 있어요. 빈 화분을 누르세요.'
+                       : (p.stage<2 || p.health<50) ? '삽목은 건강한(50 이상) 성장 단계 장미에서만 할 수 있어요.' : null;
+    case 'sell':  return seasonOf(dayOf(S.hours))===3 ? '겨울엔 꽃이 없어요. 봄을 기다려요.' : p.stage<4 ? '꽃이 핀 장미만 팔 수 있어요.' : null;
+    case 'graft': return !S.scion ? '가지치기로 잘라 낸 가지(접수)가 있어야 접목할 수 있어요.'
+                       : graftTarget(p) || (p.sp===S.scion.sp ? '같은 장미에는 접목할 필요가 없어요.' : null);
+    case 'wrap':  return p.cover ? '이미 보온덮개를 씌웠어요.' : !coverNeeded() ? '지금은 보온덮개가 필요 없어요.' : (S.covers||0)<=0 ? '보온덮개가 없어요. 위 경보 막대에서 먼저 사세요.' : null;
+  }
+  return null;
+}
+function killIfDead(i){
+  const p=S.pots[i]; if(!p) return;
+  p.health=clamp(p.health,0,100);
+  if(p.health<=0){
+    toast(`${i+1}번 ${SP[p.sp].name}이(가) 죽었어요.`); if(p.cover) S.covers=(S.covers||0)+1; S.pots[i]=null; S.stats.dead++; sfx('fail');
+  }
+}
+
+// 화분을 눌렀을 때: 고르고, 할 수 있는 일이면 주인공에게 맡김
+function useTool(tool, i){
+  const p = S.pots[i];
+  S.sel = i;
+  if(COVER_PICK){   // 산 보온덮개를 씌울 화분 고르기
+    const no = !p ? '빈 화분에는 씌울 필요가 없어요.' : refuse('wrap',p);
+    if(no){ toast(no); renderUI(); return; }
+    if(orderJob({tool:'wrap', i})){ toast(`${i+1}번 화분에 보온덮개를 씌우러 가요.`); if(coversFree()<=0) COVER_PICK=false; }
+    renderUI(); return;
+  }
+  // 접목: 접수가 없으면 화분 상태만 보여 줌 (예전 '살피기')
+  if(tool==='graft' && p && !S.scion && !heroHas('prune')){ renderUI(); return; }
+  if(tool==='graft' && p && heroHas('graft')){ toast('접목하러 가는 중이에요.'); return; }
+  if(tool==='graft' && p && !S.scion){   // 가지치기가 먼저 끝나면 그 접수로 접목
+    const pr=[HERO.job,...HERO.queue].find(q=>q&&q.tool==='prune');
+    const no = pr && pr.i===i ? '가지를 자르는 그 장미 말고 다른 장미를 누르세요.' : graftTarget(p);
+    if(no){ toast(no); renderUI(); return; }
+    orderJob({tool,i}); renderUI(); return;
+  }
+  if(tool==='move'){
+    if(heroAway()){ toast(awayMsg()); MOVE_SEL=-1; renderUI(); return; }
+    MOVE_SEL = (MOVE_SEL===i) ? -1 : i;
+    if(MOVE_SEL>=0) toast(`${i+1}번 화분을 옮길 바닥 칸을 누르세요.`);
+    renderUI(); return;
+  }
+  if(!p){
+    if(tool==='cut'){
+      // 삽수 또는 가지치기로 얻은 가지(접수)를 심음. 가진 것보다 많이 심으려 하면 orderJob이 거절
+      if(S.cutting || heroHas('cut') || S.scion || heroHas('prune')) orderJob({tool:'plant', i});
+      else toast('심을 가지가 없어요. 자란 장미에서 삽수를 자르거나 가지치기로 가지를 얻으세요.');
+    }else openShop(i);
+    renderUI(); return;
+  }
+  if(tool==='cut' && heroHas('cut')){ toast('삽수를 자르러 가는 중이에요.'); return; }
+  const no = refuse(tool,p);
+  if(no){ toast(no); renderUI(); return; }
+  orderJob({tool, i});
+  renderUI();
+}
+
+// 주인공이 화분 앞에 도착해 동작을 끝냈을 때 실제로 적용
+function applyTool(tool, i){
+  const p = S.pots[i];
+  if(tool==='plant'){
+    if(p){ toast(`${i+1}번 화분은 비어 있지 않아요.`); return; }
+    let sp, what;
+    if(S.cutting){ sp=S.cutting; what='삽수'; S.cutting=null; }
+    else if(S.scion){ sp=S.scion.sp; what='가지'; S.scion=null; }   // 가지치기로 잘라 낸 가지를 삽목
+    else{ toast('심을 가지가 없어요.'); return; }
+    // 삽수를 꽂아 두고 3일 뒤 뿌리를 내렸는지 알게 됨 (결과는 심을 때 정해 둠)
+    const rate=propRate(sp,'cut');
+    S.pots[i] = newPot(sp, 0); S.pots[i].health=80;
+    S.pots[i].rooting = {until:S.hours+ROOT_HOURS, ok:Math.random()<rate, rate};
+    toast(`${i+1}번 화분에 ${SP[sp].name} ${what}를 꽂았어요. 3일 뒤 뿌리를 내렸는지 알 수 있어요. (성공 ${pct(rate)})`+(rate===0?' 겨울엔 뿌리를 내리지 못해요.':''));
+    fx(i,'삽목','#2F6B3A');
+    save(); renderUI();
+    return;
+  }
+  if(!p) return;                       // 가는 동안 죽은 경우
+  const no = refuse(tool,p);
+  if(no){ toast(no); renderUI(); return; }
+  const sp = SP[p.sp];
+  switch(tool){
+    case 'water':
+      p.water = clamp(p.water+35,0,100); fx(i,'+물','#2E7DB5'); sfx('water');
+      if(p.water>95) toast('물이 넘쳐요. 과습이면 뿌리가 약해져요.');
+      break;
+    case 'fert':
+      S.money-=FERT_COST; p.food += 40;
+      if(p.food>100){ p.health-=10; toast('비료를 너무 많이 줬어요. 뿌리가 상했어요.'); }
+      p.food=clamp(p.food,0,100); fx(i,'+비료','#8A6D1F'); sfx('fert');
+      break;
+    case 'prune':
+      if(p.wild<10){ p.health-=6; toast('너무 자주 자르면 약해져요.'); }
+      else if(S.scion) toast(`이미 ${SP[S.scion.sp].name} 접수를 들고 있어서 잘라 낸 가지는 버렸어요.`);
+      else{ S.scion={sp:p.sp, until:S.hours+24}; toast(`잘라 낸 ${sp.name} 가지를 챙겼어요. 하루 안에 '접목'으로 다른 장미에 붙이거나 '삽목'으로 빈 화분에 심으세요.`); }
+      p.wild = Math.max(0,p.wild-60); fx(i,'싹둑','#2F6B3A'); sfx('prune');
+      break;
+    case 'spray':
+      S.money-=SPRAY_COST;
+      if(S.wasp && WF && Math.hypot(WF.x-potPos(i).x, WF.y-potPos(i).y)<110){ S.wasp=null; toast('방제약에 놀란 말벌이 날아갔어요.'); }
+      if(p.aphid>0 && p.grub>0) toast('진딧물과 굼벵이를 없앴어요.');
+      else if(p.aphid>0) toast('진딧물을 없앴어요.');
+      else if(p.grub>0) toast('굼벵이를 없앴어요.');
+      p.aphid=0; p.grub=0; fx(i,'칙칙','#4D8C57'); sfx('spray');
+      break;
+    case 'cut':
+      p.health-=15; S.cutting=p.sp; toast('삽수를 잘랐어요. 빈 화분을 누르세요.');
+      break;
+    case 'graft': {
+      const sc=S.scion.sp; S.scion=null;
+      const ok=Math.random() < propRate(sc,'graft');   // 비싼 품종일수록, 더운 여름일수록 잘 안 붙음
+      if(ok){
+        const root=p.root||p.sp;
+        p.root = root===sc ? null : root; p.sp=sc; p.stage=2; p.grow=0; p.bloomAge=0; p.health-=10;
+        fx(i,'접목 성공','#2F6B3A');
+        toast(`접목 성공! ${i+1}번 화분에 ${SP[sc].name}이(가) 자라요.${p.root?` ${SP[p.root].name} 뿌리 덕분에 더 튼튼해요.`:''}`);
+      }else{ p.health-=15; fx(i,'실패','#8A6D4A'); toast(`${SP[sc].name} 접수가 붙지 않고 말라 버렸어요. ${seasonOf(dayOf(S.hours))===3?'겨울엔 접목이 되지 않아요.':'비싼 품종일수록 접목이 어려워요.'}`); }
+      break;
+    }
+    case 'wrap':
+      S.covers=Math.max(0,(S.covers||0)-1); p.cover=true; fx(i,'덮개','#8A6D4A');
+      break;
+    case 'sell': {
+      const amt = sellPrice(p), k = p.flowers||3, st=S.stats;
+      S.money+=amt; S.earned+=amt; sfx('sell');
+      st.sold[p.sp]=(st.sold[p.sp]||0)+k; st.best[p.sp]=Math.max(st.best[p.sp]||0, amt); st.seasonEarn[seasonOf(dayOf(S.hours))]+=amt;
+      orderSold(p.sp, k);
+      if(p.flowers===1 && !p.cutOne){   // 핀 꽃 한 송이만 자르고, 옆 봉오리는 그대로 남아 곧 핌
+        p.stage=3; p.grow=50; p.bloomAge=0; p.cutOne=true;
+        fx(i,'+'+won(amt),'#B5173A');
+        toast(`${sp.name} 한 송이를 ${won(amt)}에 팔았어요. 남은 봉오리는 곧 피어요.`);
+      }else{
+        p.stage=2; p.grow=40; p.bloomAge=0; p.wild=clamp(p.wild+15,0,100); delete p.cutOne;
+        fx(i,'+'+won(amt),'#B5173A');
+        toast(`${sp.name}을(를) ${won(amt)}에 팔았어요.`);
+      }
+      break;
+    }
+  }
+  killIfDead(i);
+  if(tool==='sell') checkMilestones();
+  save(); renderUI();
+}
+function sellPrice(p){
+  const q = (0.5 + clamp(p.health,0,100)/200) * Math.max(0.3, 1 - p.bloomAge/8) * (p.flowers||3)/3;   // 가격표는 세 송이 기준
+  return Math.round(SP[p.sp].price*q/100)*100;
+}
+
+// 말벌을 눌렀을 때: 주인공이 다가가서 쫓음 (방제를 골랐으면 약으로 안전하게)
+function swatWasp(){
+  if(tool==='spray' && S.money<SPRAY_COST){ toast('방제약 살 돈이 모자라요.'); return; }
+  if(!WF) return;
+  if(heroAway()){ toast(awayMsg()); return; }
+  if([HERO.job,...HERO.queue].some(q=>q&&(q.tool==='swat'||q.tool==='swatSpray'))){ toast('말벌을 쫓으러 가는 중이에요.'); return; }
+  // 쫓기는 다른 일보다 먼저. 어디로 갈지는 출발할 때 말벌 위치로 정함
+  HERO.queue.unshift({tool: tool==='spray' ? 'swatSpray' : 'swat', i:-1});
+}
+function applySwat(spray){
+  if(!S.wasp || waspHidden()) return;
+  if(spray){ if(S.money<SPRAY_COST){ toast('방제약 살 돈이 모자라요.'); return; } S.money-=SPRAY_COST; S.wasp=null; toast('방제약으로 말벌을 쫓았어요.'); }
+  else if(Math.random()<0.5){ sting(); return; }
+  else { S.wasp=null; toast('휘휘! 말벌이 날아갔어요.'); }
+  save(); renderUI();
+}
+
+// 자동 물주기: 화분 칸에 한 번 설치하면 계속 (장미를 바꿔 심어도 그대로)
+function buyDrip(){
+  const i=S.sel;
+  if(S.drip[i]){ toast('이미 자동 물주기를 달았어요.'); return; }
+  const free=(S.dripFree||0)>0;
+  if(!free && S.money<DRIP_COST){ toast('자동 물주기 살 돈이 모자라요.'); return; }
+  if(free) S.dripFree--; else S.money-=DRIP_COST; S.drip[i]=true; fx(i,'물주기 설치','#2E7DB5'); sfx('water');
+  toast(`${i+1}번 화분에 자동 물주기를 달았어요. 흙이 마르면(물 45 아래) 70까지 천천히 채워요.`);
+  save(); renderUI();
+}
+$('dripBtn').onclick=buyDrip;
+// 보온덮개가 없는 화분들 (겨울·한파 대비)
+function uncovered(){ return S.pots.map((p,i)=>p&&!p.cover&&!p.rooting?i:-1).filter(i=>i>=0); }
+function coverNeeded(){ return seasonOf(dayOf(S.hours))===3 || (S.weather && S.weather.type==='cold') || (S.frost && !S.frost.done); }
+// 보온덮개: 하나씩 사서, 씌울 화분을 직접 고름
+let COVER_PICK=false;
+const toCover=()=>{ const q=HERO?[HERO.job,...HERO.queue].filter(j=>j&&j.tool==='wrap').map(j=>j.i):[]; return uncovered().filter(i=>!q.includes(i)); };
+const coversFree=()=>(S.covers||0) - (HERO?[HERO.job,...HERO.queue].filter(q=>q&&q.tool==='wrap').length:0);
+function coverButton(){
+  if(heroAway()){ toast(awayMsg()); return; }
+  if(!toCover().length){ toast(uncovered().length?'덮개 없는 화분은 모두 씌우러 가는 중이에요.':'모든 화분에 보온덮개를 씌웠어요.'); return; }
+  if(coversFree()<=0){
+    if(S.money<COVER_COST){ toast('보온덮개 살 돈이 모자라요.'); return; }
+    S.money-=COVER_COST; S.covers=(S.covers||0)+1;
+    toast(`보온덮개를 하나 샀어요(${won(COVER_COST)}). 씌울 화분을 누르세요.`);
+  }else toast('보온덮개를 씌울 화분을 누르세요.');
+  COVER_PICK=true; save(); renderUI();
+}
+function prepareWeather(){
+  if(coverNeeded()){ coverButton(); return; }
+  const w=S.weather; if(!w || w.prepared || w.type==='rain') return;
+  if(w.active && w.type==='typhoon'){ toast('태풍은 이미 지나가는 중이에요.'); return; }
+  const cost = w.type==='heat'?3000:2000;
+  if(S.money<cost){ toast('준비할 돈이 모자라요.'); return; }
+  S.money-=cost; w.prepared=true;
+  toast(w.type==='heat'?'차광막을 쳤어요.':'화분을 묶고 바람막이를 세웠어요.');
+  save(); renderUI();
+}
+
+/* ================= 창 ================= */
+let paused=false;
+let modalAt=0;
+const BEHIND=['hud','goal','alert','cutbar','stage','info','tools'];
+function openModal(html){
+  if($('modal').dataset.lock) return false;      // 병원 창은 다른 창이 덮지 못함
+  $('sheet').innerHTML=html; $('modal').classList.add('show'); paused=true; modalAt=performance.now();
+  BEHIND.forEach(id=>$(id).inert=true);
+  setTimeout(()=>{ const b=$('sheet').querySelector('button:not([disabled])'); if(b) b.focus(); },0);
+  return true;
+}
+function closeModal(){ if($('modal').dataset.lock) return; $('modal').classList.remove('show'); paused=false; BEHIND.forEach(id=>$(id).inert=false); }
+$('modal').addEventListener('click',e=>{ if(e.target.id==='modal' && performance.now()-modalAt>350) closeModal(); });
+
+function openShop(i){
+  const items = SPECIES.map(s=>`
+    <button data-sp="${s.id}" ${S.money<s.seed?'disabled':''}>
+      <span class="dot" style="background:${s.color}"></span>
+      <span class="t"><b>${s.name}</b>${s.desc} 꽃 세 송이에 약 ${won(s.price)}</span>
+      <span class="p">${won(s.seed)}</span>
+    </button>`).join('');
+  if(!openModal(`<h2>${i+1}번 화분에 심을 장미</h2>
+    <p>모종은 새싹 단계로 와요. 봄엔 꽃이 만발하고(다섯 송이) 여름엔 한두 송이, 가을엔 세 송이 피어요.${seasonOf(dayOf(S.hours))===3?' 지금은 겨울이라 봄까지 자라지 않아요. 보온덮개가 필요해요.':''} 가진 돈 ${won(S.money)}</p>
+    <div class="shop">${items}</div>
+    <div class="row"><button class="btn" id="mClose">닫기</button></div>`)) return;
+  $('sheet').querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{
+    const s=SP[b.dataset.sp]; if(S.money<s.seed) return;
+    S.money-=s.seed; S.pots[i]=newPot(s.id,1); S.sel=i;
+    toast(`${s.name} 모종을 심었어요.`); closeModal(); save(); renderUI();
+  });
+  $('mClose').onclick=closeModal;
+}
+
+function hospital(){
+  if($('modal').dataset.lock) return;
+  $('modal').classList.remove('show'); delete $('modal').dataset.lock;
+  openModal(`<h2>병원에 실려 갔어요</h2>
+    <p>말벌에 세 번 쏘였어요. 사흘 동안 입원하는 사이 베란다는 아무도 돌보지 못해요.<br>치료비 ${won(HOSPITAL_FEE)} (돈이 모자라면 가진 만큼만 내요)</p>
+    <div class="row"><button class="btn main" id="mOut">퇴원하기</button></div>`);
+  $('modal').dataset.lock='1';
+  $('mOut').onclick=()=>{
+    S.money=Math.max(0,S.money-HOSPITAL_FEE);
+    for(let h=0;h<72;h++) step(1,{noWasp:true});
+    S.stings=0; S.healAt=0; S.wasp=null; heroReset(); COVER_PICK=false;
+    delete $('modal').dataset.lock; closeModal();
+    toast('퇴원했어요. 화분 상태를 살펴보세요.');
+    save(); renderUI();
+  };
+}
+
+function restartGame(msg){
+  const keep={sound:S.sound, vib:S.vib};   // 소리·진동 설정은 그대로
+  S=freshState(); Object.assign(S,keep); heroReset(); HERO.c=HERO_HOME.c; HERO.r=HERO_HOME.r; MOVE_SEL=-1; COVER_PICK=false; save();
+  delete $('modal').dataset.lock; closeModal(); renderUI(); toast(msg||'처음부터 다시 시작해요.');
+}
+// 더 할 수 있는 게 없는지: 살아 있는 장미(삽목 중 포함)도, 들고 있는 삽수·접수도 없고, 가장 싼 모종도 못 삼
+function isStuck(){
+  if(S.pots.some(p=>p) || S.cutting || S.scion) return false;
+  return S.money < Math.min(...SPECIES.map(s=>s.seed));
+}
+function checkStuck(){
+  if(!isStuck() || $('modal').dataset.lock || !ART_READY) return false;
+  if(HERO && (HERO.job || HERO.anim || HERO.queue.length)) return false;   // 하던 일이 끝난 뒤에
+  $('modal').classList.remove('show');
+  const st=S.stats;
+  openModal(`<h2>더 키울 장미가 없어요</h2>
+    <p>베란다에 살아 있는 장미가 없고, 가진 돈 ${won(S.money)}으로는 가장 싼 모종(${won(Math.min(...SPECIES.map(s=>s.seed)))})도 살 수 없어요. 처음부터 다시 시작해야 해요.</p>
+    <div class="sum"><div>지금까지 번 돈<b>${won(S.earned)}</b></div><div>시든 장미<b>${st.dead}그루</b></div></div>
+    <div class="row"><button class="btn main" id="mRestart">처음부터 다시 시작</button></div>`);
+  $('modal').dataset.lock='1';   // 닫을 수 없음 (다시 시작만 가능)
+  $('mRestart').onclick=()=>restartGame('처음부터 다시 시작해요. 이번엔 꽃집까지 가 봐요!');
+  sfx('fail'); return true;
+}
+function openMenu(){
+  if(!openModal(`<h2>장미 키우기</h2>
+    <p>베란다 화분에서 장미를 돌봐 꽃을 피우고, 팔아서 모은 돈으로 꽃집 sanjinee를 여는 게임이에요.<br>
+    · 도구 이름표를 고른 뒤 화분을 누르면 주인공이 걸어가서 일해요. 빈 화분을 누르면 모종 가게가 열려요.<br>
+    · 가지치기로 웃자란 가지를 자르면 접수가 생겨요. 하루 안에 '삽목'으로 빈 화분에 심어 새 장미로 키우거나, '접목'으로 다른 장미에 붙이면 그 화분에서 접수 품종의 꽃이 피고, 원래 뿌리의 튼튼함을 반쯤 물려받아요. 비싼 장미를 튼튼한 장미 뿌리에 붙여 보세요.<br>
+    · 삽목한 삽수는 3일 뒤 뿌리를 내렸는지 알 수 있어요. 성공하면 잎이 나와 새싹부터 자라고, 실패하면 말라 없어져요.<br>
+    · 삽목·접목은 비싼 품종일수록 잘 안 돼요. 봄·가을 기준 삽목 성공: 루비 90% · 핑크 75% · 선샤인 60% · 스노우 35% · 블루 문 22% · 줄리엣 10%. 접목 성공: 85% · 75% · 65% · 45% · 30% · 15%. 더운 여름엔 삽목이 절반, 접목도 낮아지고, 겨울엔 삽목·접목 모두 실패해요.<br>
+    · '옮기기'를 고르고 화분 → 빈 바닥 칸을 누르면 화분을 들어 옮겨요. 바닥을 누르면 주인공이 그리로 걸어가요.<br>
+    · 병충해는 여름에 가장 잦고 겨울엔 없어요. 진딧물은 옆 화분으로 번져요. 흙 속 굼벵이는 뿌리를 갉아 먹어요. 둘 다 방제로 없애세요.<br>
+    · 꽃이 피면 말벌이 날아와 베란다를 이리저리 돌아다녀요. 주인공 가까이 오면 쏘일 수 있어요. 쫓거나 방제하지 않으면 밤낮 없이 2일 동안 머물러요. 말벌을 누르면 그쪽으로 가서 손으로 쫓다가 쏘일 수 있어요. '방제'를 고르고 누르면 안전해요. 쏘인 팔엔 붕대를 감고, 3일마다 하나씩 나아요. 붕대가 3개가 되면 병원행.<br>
+    · 여름엔 폭염 경보, 그리고 해마다 한 번 태풍 경보가 하루 전에 와요. 태풍이 오면 꽃과 봉오리는 모두 떨어지니 그 전에 파세요(바람막이는 줄기·건강을 지켜 줘요).<br>
+    · 새싹은 물·비료를 조금만 먹고, 자랄수록 더 먹어요. 겨울엔 거의 마르지 않아요.<br>
+    · 겨울엔 장미가 잎을 떨구고 월동해요. 그때까지 못 판 꽃·봉오리는 떨어지니 가을 안에 파세요. 영하로 떨어지니 경보 띠에서 보온덮개를 하나씩 사서 씌울 화분을 누르세요(봄이 오면 저절로 벗겨요).<br>
+    · 핀 꽃은 5일 지나면 떨어져요. 일찍 팔수록 비싸요.<br>
+    · 손님 주문이 오면 위 줄에 보여요. 그 품종을 기한 안에 그만큼 팔면 웃돈을 받아요.<br>
+    · 누적 판매가 중간 목표를 넘으면 보상을 받아요. 20만·50만·100만·200만 원엔 화분 칸이 하나씩 늘고(최대 10개, 자리가 모자라면 화분을 다시 놓아요), 350만·600만 원엔 자동 물주기를 하나씩 무료로 받아요.<br>
+    · 화분을 고르면 아래에 '자동 물주기'(${won(DRIP_COST)}) 단추가 있어요. 달아 두면 흙이 마를 때 저절로 물이 들어가요.<br>
+    · 밤엔 주인공이 자는 동안 손님이 와요. 길고양이는 화분을 넘어뜨리고, 꽃 도둑은 핀 꽃을 꺾어 가요. 메뉴의 '밤 대비 용품'(매트·센서등)으로 줄이고, 비싼 꽃은 저녁 전에 파세요. 초봄·늦가을엔 아침에 서리 예보가 오면 해 지기 전에 보온덮개를 씌우세요(아침에 저절로 벗겨 창고에 넣어요).</p>
+    <div class="toggles"><button id="mSound" aria-pressed="${S.sound}">소리 ${S.sound?'켜짐':'꺼짐'}</button><button id="mVib" aria-pressed="${S.vib}">진동 ${S.vib?'켜짐':'꺼짐'}</button></div>
+    <div class="row" style="margin-bottom:8px"><button class="btn" id="mGear">밤 대비 용품</button><button class="btn" id="mDex">도감·기록</button></div>
+    <div class="row"><button class="btn" id="mReset">처음부터</button><button class="btn main" id="mClose">계속하기</button></div>`)) return;
+  $('mClose').onclick=closeModal;
+  $('mDex').onclick=()=>{ closeModal(); openDex(); };
+  $('mGear').onclick=()=>{ closeModal(); openGear(); };
+  const tg=(id,key,label)=>{ const b=$(id); b.onclick=()=>{ S[key]=!S[key]; b.setAttribute('aria-pressed',S[key]); b.textContent=`${label} ${S[key]?'켜짐':'꺼짐'}`; save();
+    if(key==='sound' && S.sound){ const ac=audio(); if(ac) try{ SFX.sell(ac); }catch(e){} }
+    if(key==='vib' && S.vib && navigator.vibrate) try{ navigator.vibrate(40); }catch(e){} }; };
+  tg('mSound','sound','소리'); tg('mVib','vib','진동');
+  // 확인 창(confirm)은 아티팩트 안에서 막히므로 같은 단추를 한 번 더 누르게 함
+  const rb=$('mReset'); let armed=0;
+  rb.onclick=()=>{
+    if(Date.now()-armed>4000){ armed=Date.now(); rb.dataset.txt=rb.dataset.txt||rb.textContent; rb.textContent='한 번 더 누르면 저장이 지워져요'; setTimeout(()=>{ if(rb.isConnected) rb.textContent=rb.dataset.txt; },4000); return; }
+    restartGame();
+  };
+}
+$('menuBtn').onclick=openMenu;
+function openDex(){
+  const st=S.stats;
+  const rows=SPECIES.map(s=>{ const sold=st.sold[s.id]||0, grown=!!st.grown[s.id];
+    return `<div class="${grown||sold?'':'no'}"><span class="dot" style="background:${s.color}"></span>
+      <span class="t"><b>${s.name}</b>${grown?'꽃을 피워 봤어요':'아직 꽃을 못 피웠어요'}</span>
+      <span class="n">${sold}송이 팔았어요<br>최고 ${st.best[s.id]?won(st.best[s.id]):'—'}</span></div>`; }).join('');
+  const kinds=SPECIES.filter(s=>st.grown[s.id]).length;
+  if(!openModal(`<h2>도감·기록</h2>
+    <p>꽃을 피운 품종 ${kinds}/${SPECIES.length} · 화분 칸 ${S.pots.length}/${NPOT_MAX}</p>
+    <div class="dex">${rows}</div>
+    <div class="sum">
+      <div>누적 판매<b>${won(S.earned)}</b></div>
+      <div>손님 주문<b>${st.orders}건 완료</b>${st.missed?`놓친 주문 ${st.missed}건`:''}</div>
+      ${SEASONS.map((n,k)=>`<div>${n} 판매<b>${won(st.seasonEarn[k])}</b></div>`).join('')}
+      <div>시든 장미<b>${st.dead}그루</b></div>
+      <div>판 꽃<b>${Object.values(st.sold).reduce((a,b)=>a+b,0)}송이</b></div>
+      <div>밤 피해<b>고양이 ${st.night.cat} · 도둑 ${st.night.thief}</b>서리 ${st.night.frost}번</div>
+      <div>센서등으로 막은 도둑<b>${st.night.fled}번</b></div>
+    </div>
+    <div class="row"><button class="btn main" id="mClose">닫기</button></div>`)) return;
+  $('mClose').onclick=closeModal;
+}
+
+/* ================= UI ================= */
+let tool='graft';
+$('tools').innerHTML = TOOLS.map(t=>`<button class="tag" data-tool="${t.id}" aria-pressed="${t.id===tool}">
+  <span class="plate"><span class="name">${t.name}</span><span class="cost">${t.cost}</span></span><span class="stake"></span></button>`).join('');
+$('tools').querySelectorAll('.tag').forEach(b=>b.onclick=()=>{
+  tool=b.dataset.tool;
+  if(tool!=='move') MOVE_SEL=-1;
+  COVER_PICK=false;
+  renderUI();
+  $('tools').querySelectorAll('.tag').forEach(x=>x.setAttribute('aria-pressed', x===b));
+});
+const SPEEDS=[0,1,3];
+$('speed').onclick=()=>{ S.speed = SPEEDS[(SPEEDS.indexOf(S.speed)+1)%SPEEDS.length]; renderUI(); };
+$('alertBtn').onclick=prepareWeather;
+$('cutBtn').onclick=()=>{ if(COVER_PICK){ COVER_PICK=false; renderUI(); return; } if(MOVE_SEL>=0){ MOVE_SEL=-1; renderUI(); return; } if(S.cutting){ S.cutting=null; toast('삽수를 버렸어요.'); } else if(S.scion){ S.scion=null; toast('접수를 버렸어요.'); } save(); renderUI(); };
+
+function bar(label,v,col){ return `<div class="bar">${label}<div><b style="width:${clamp(v,0,100)}%;background:${col}"></b></div></div>`; }
+function renderUI(){
+  const day=dayOf(S.hours), season=seasonOf(day), hr=Math.floor(S.hours%24);
+  $('dayText').textContent = `${SEASONS[season]} ${((day-1)%SEASON_DAYS)+1}일`;
+  $('clockText').textContent = `${hr<12?'오전':'오후'} ${hr%12||12}시 · ${day}일째`;
+  $('moneyText').textContent = won(S.money);
+  $('goalText').textContent = `꽃집 sanjinee까지 ${Math.min(100,Math.floor(S.earned/GOAL*100))}%`;
+  document.querySelector('#goal b').style.width = Math.min(100,S.earned/GOAL*100)+'%';
+  document.querySelectorAll('#stings i').forEach((el,k)=>el.classList.toggle('on',k<S.stings));
+  $('speed').textContent = S.speed===0?'멈춤':S.speed+'배';
+  const o=S.order;
+  $('orderText').innerHTML = o ? `주문 <i style="background:${SP[o.sp].color}"></i><b>${SP[o.sp].name} ${o.got}/${o.n}</b> · ${o.until-S.hours>=24?Math.floor((o.until-S.hours)/24)+'일':Math.max(1,Math.ceil(o.until-S.hours))+'시간'} · +${won(o.bonus)}`
+    : season===3 ? '겨울엔 손님 주문이 없어요' : '손님 주문을 기다리는 중';
+  const nm=nextMilestone();
+  $('nextText').innerHTML = nm ? `목표 <b>${won(nm.at)}</b> ${nm.kind==='pot'?'화분+1':'물주기'}` : '중간 목표 모두 달성';
+
+  const al=$('alert');
+  al.className='';
+  if(MOVE_SEL>=0 && tool!=='move') MOVE_SEL=-1;
+  if(COVER_PICK && (!coverNeeded() || !toCover().length || coversFree()<=0 || heroAway())) COVER_PICK=false;
+  $('cutbar').classList.toggle('show', !!S.cutting || !!S.scion || MOVE_SEL>=0 || COVER_PICK);
+  if(COVER_PICK){ $('cutText').textContent = `보온덮개 ${coversFree()}개 — 씌울 화분을 누르세요.`; $('cutBtn').textContent='나중에'; }
+  else if(MOVE_SEL>=0){ $('cutText').textContent = `${MOVE_SEL+1}번 화분을 옮겨요. 놓을 빈 바닥 칸을 누르세요.`; $('cutBtn').textContent='취소'; }
+  else if(S.cutting){ $('cutText').textContent = `${SP[S.cutting].name} 삽수를 들고 있어요. '삽목'을 고른 채 빈 화분을 누르세요. (성공 ${pct(propRate(S.cutting,'cut'))})`+(S.scion?` (${SP[S.scion.sp].name} 접수도 있어요)`:''); $('cutBtn').textContent='삽수 버리기'; }
+  else if(S.scion){ $('cutText').textContent = `${SP[S.scion.sp].name} 가지를 들고 있어요. 접목 성공 ${pct(propRate(S.scion.sp,'graft'))}, 삽목 성공 ${pct(propRate(S.scion.sp,'cut'))}. (${Math.max(1,Math.ceil(S.scion.until-S.hours))}시간 뒤 마름)`; $('cutBtn').textContent='버리기'; }
+  const unc=toCover().length;
+  if(coverNeeded()){
+    const w=S.weather && S.weather.type==='cold' ? S.weather : null;
+    al.classList.add('show','cold');
+    $('alertText').textContent = (w ? '한파'+(w.active?' 진행 중':' 경보 — 내일') : season===3 ? '겨울 — 영하로 떨어져요' : '오늘 밤 서리 — 해 지기 전에 덮개를') +
+      (unc ? ` · 보온덮개 없는 화분 ${unc}개` : ' · 모든 화분에 보온덮개를 씌웠어요');
+    $('alertBtn').textContent = !unc ? '대비 완료' : coversFree()>0 ? `덮개 씌우기 (${coversFree()}개)` : `보온덮개 사기 ${won(COVER_COST)}`;
+    $('alertBtn').disabled = !unc;
+  }else if(S.weather && S.weather.type==='rain'){
+    al.classList.add('show','rain');
+    $('alertText').textContent = S.weather.active ? '비 — 빗물로 화분이 젖어요 · 물·비료·방제는 쉬어요' : '비 예보 — 내일 비가 와요';
+    $('alertBtn').textContent = '준비 필요 없음'; $('alertBtn').disabled = true;
+  }else if(S.weather){
+    const w=S.weather, heat=w.type==='heat';
+    al.classList.add('show', heat?'heat':'typhoon');
+    $('alertText').textContent = (heat?'폭염':'태풍') + (w.active?' 진행 중':' 경보 — 내일') +
+      (heat ? (w.prepared?' · 차광막 설치됨':' · 흙이 빨리 마르고 잎이 타요') : ' · 꽃·봉오리가 모두 떨어져요' + (w.prepared?' · 바람막이 설치됨':' · 가지가 부러져요'));
+    $('alertBtn').textContent = w.prepared ? '대비 완료' : (heat?'차광막 ₩3,000':'바람막이 ₩2,000');
+    $('alertBtn').disabled = w.prepared || (w.active && w.type==='typhoon');
+    if(w.active && w.type==='typhoon' && !w.prepared) $('alertBtn').textContent='대비 못 함';
+  }
+
+  const p=S.pots[S.sel], info=$('infoBody');
+  const da=$('infoAct'), db=$('dripBtn'), hasDrip=!!S.drip[S.sel];
+  da.hidden=false;
+  const dt=hasDrip?'자동 물주기 달림':S.dripFree>0?`자동 물주기 달기 (무료 ${S.dripFree}개)`:`자동 물주기 달기 ${won(DRIP_COST)}`;
+  if(db.textContent!==dt) db.textContent=dt;
+  db.disabled = hasDrip || (!(S.dripFree>0) && S.money<DRIP_COST);
+  if(p && p.rooting){
+    const left=Math.max(1,Math.ceil(p.rooting.until-S.hours));
+    info.innerHTML = `<h3>${S.sel+1}번 · ${SP[p.sp].name}<small>삽목 · 뿌리 내리는 중 (${left}시간 남음)</small></h3><div class="hint">꽂아 둔 삽수가 3일 동안 뿌리를 내려요. 성공(약 ${pct(p.rooting.rate)})하면 잎이 나와 새싹부터 자라고, 실패하면 삽수가 말라 없어져요.</div>`;
+  }else if(p){
+    const sp=SP[p.sp];
+    const warn=[];
+    if(p.root) warn.push(`${SP[p.root].name} 뿌리에 접목`);
+    if(p.water<25) warn.push('목말라요'); if(p.water>95) warn.push('과습');
+    if(p.food<15) warn.push('배고파요'); if(p.wild>60) warn.push('가지가 너무 자랐어요');
+    if(season===3) warn.push('잎이 지고 쉬는 중 — 봄에 다시 자라요');
+    if(p.aphid>0) warn.push('진딧물'); if(p.grub>0) warn.push('굼벵이');
+    if(coverNeeded() && !p.cover) warn.push('추워요 (보온덮개 필요)'); if(p.cover) warn.push('보온덮개');
+    if(p.stage===4) warn.push(`${p.flowers||3}송이 · 핀 지 ${p.bloomAge.toFixed(1)}일 — 지금 팔면 약 ${won(sellPrice(p))}`);
+    info.innerHTML = `<h3>${S.sel+1}번 · ${sp.name}<small>${season===3?'월동':STAGES[p.stage]}${p.stage<4&&season!==3?` ${Math.floor(p.grow)}%`:''}${warn.length?' · '+warn.join(', '):''}</small></h3>
+      <div class="bars">${bar('물',p.water,'#2E7DB5')}${bar('비료',p.food,'#B08A2E')}${bar('건강',p.health,'#2F6B3A')}${bar('가지',p.wild,'#7C6A4E')}${bar('진딧물',p.aphid,'#7DB343')}${bar('굼벵이',p.grub,'#A0783C')}</div>`;
+  }else{
+    info.innerHTML = `<h3>${S.sel+1}번 · 빈 화분</h3><div class="hint">빈 화분을 누르면 모종 가게가 열려요. 자란 장미에서 자른 삽수나 가지치기로 얻은 가지를 '삽목'으로 심을 수도 있어요.</div>`;
+  }
+}
+
+/* ================= 그리기 ================= */
+const cv=$('cv'), ctx=cv.getContext('2d');
+const W=360, H=330, TW=80, TH=40, OX=160, OY=190;
+let scale=1, dpr=1, shake=0, VH=H, OFFY=0;
+const CROP=20, VW=W-CROP*2;   // 양옆 20씩 잘라 화분을 조금 크게
+function resize(){
+  const st=$('stage'), w=st.clientWidth, h=st.clientHeight;
+  if(w<=1 || h<=1) return;
+  scale = Math.min(w/VW, h/H);
+  VH = h/scale; OFFY = Math.max(0,(VH-H)*0.5);   // 남는 높이는 하늘·건물 벽으로 채움
+  dpr = window.devicePixelRatio||1;
+  cv.style.width = VW*scale+'px'; cv.style.height = VH*scale+'px';
+  cv.width = Math.round(VW*scale*dpr); cv.height = Math.round(VH*scale*dpr);
+}
+window.addEventListener('resize',resize);
+if(window.ResizeObserver) new ResizeObserver(resize).observe($('stage'));
+const iso=(c,r)=>({x:OX+(c-r)*TW/2, y:OY+(c+r)*TH/2});
+// 화분 바닥 가운데 화면 좌표. 주인공이 들고 있으면 머리 위
+function potPos(i){
+  if(HERO && HERO.carry===i){ const h=heroScreen(0); return {x:h.x, y:h.y-(ART.hero_carry?47:50)}; }   // 드는 그림이면 손 위치에 맞춤
+  return iso(S.pos[i].c, S.pos[i].r);
+}
+// 화면 좌표 → 바닥 칸
+function cellAt(x,y){
+  const u=(x-OX)/(TW/2), v=(y-OY)/(TH/2);
+  return {c:Math.round((u+v)/2), r:Math.round((v-u)/2)};
+}
+function potAt(c,r){
+  for(let i=0;i<S.pots.length;i++) if(!(HERO&&HERO.carry===i) && S.pos[i].c===c && S.pos[i].r===r) return i;
+  return -1;
+}
+let MOVE_SEL=-1;
+
+const effects=[];
+function fx(i,text,color){ const p=potPos(i); effects.push({x:p.x,y:p.y-70,text,color,t:0,kind:'text'}); }
+
+function mix(a,b,t){
+  const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
+  const r=(pa>>16)*(1-t)+(pb>>16)*t, g=((pa>>8)&255)*(1-t)+((pb>>8)&255)*t, bl=(pa&255)*(1-t)+(pb&255)*t;
+  return `rgb(${r|0},${g|0},${bl|0})`;
+}
+function poly(pts,fill,stroke){
+  ctx.beginPath(); pts.forEach(([x,y],k)=>k?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
+}
+
+// 배경 그림 픽셀 → 게임 좌표 (줄눈 교차점 20곳 최소제곱, 최대 오차 3.7). 그림은 사방 BG_PAD만큼 늘려 저장
+const BG_T=[0.27928,0.00075,0.01205,0.29358,16.845,-50.30], BG_PAD=160, BG_PADY=420;   // 위아래는 세로로 긴 폰까지 덮게 더 늘림
+const bgKey=()=>`bg_${['spring','summer','autumn','winter'][seasonOf(dayOf(S.hours))]}`;
+// 계절별 해 뜨는·지는 시각 (봄·여름·가을·겨울): 여름은 낮이 길고 겨울은 짧음
+const SUN=[[6,19],[5,20],[6,18],[7,17]];
+const sunOf=()=>SUN[seasonOf(dayOf(S.hours))];
+// 화면 어둡기 0~1: 해 뜨기 1시간 전부터 밝아지고, 해 지고 1시간 뒤부터 깜깜함
+function nightLevel(hr){ const [up,dn]=sunOf();
+  return hr<up-1||hr>=dn+1 ? 1 : hr<up+1 ? (up+1-hr)/2 : hr>dn-1 ? (hr-(dn-1))/2 : 0; }
+// 주인공이 집에 있는 시간: 해 지고 1시간 뒤 ~ 해 뜰 때
+function isNightOut(){ const hr=S.hours%24, [up,dn]=sunOf(); return hr<up || hr>=dn+1; }
+function drawScene(t){
+  const day=dayOf(S.hours), season=seasonOf(day), hr=S.hours%24;
+  const heat=weatherActive('heat'), storm=weatherActive('typhoon');
+  // 하늘
+  const night = nightLevel(hr);
+  const bgDay = ART[bgKey()];
+  if(bgDay){
+    ctx.fillStyle='#DDE6EC'; ctx.fillRect(0,-OFFY,W,VH);
+    ctx.save(); ctx.transform(...BG_T);
+    if(!(ART.bg_night && night>=1)) ctx.drawImage(bgDay,-BG_PAD,-BG_PADY);   // 한밤엔 밤 그림만
+    if(ART.bg_night && night>0){ ctx.globalAlpha=night; ctx.drawImage(ART.bg_night,-BG_PAD,-BG_PADY); ctx.globalAlpha=1; }
+    ctx.restore();
+    if(heat && night<1){ ctx.globalAlpha=1-night; ctx.fillStyle='rgba(255,170,80,.9)'; ctx.beginPath(); ctx.arc(300,40-OFFY*0.4,18+Math.sin(t/300)*2,0,7); ctx.fill(); ctx.globalAlpha=1; }
+    if(storm){ ctx.fillStyle='rgba(40,52,72,.38)'; ctx.fillRect(0,-OFFY,W,VH); }   // 태풍: 어둡게 (빗줄기는 drawWeatherFx)
+    return;   // 벽·창문·타일·난간은 그림에 있음
+  }
+  let sky = ['#CFE6F2','#BFE0F5','#E8DCC4','#DCE3E8'][season];
+  if(heat) sky='#F4C9A0'; if(storm) sky='#7F8FA0';
+  sky = mix(sky,'#2B3A55',night*0.7);
+  ctx.fillStyle=sky; ctx.fillRect(0,-OFFY,W,VH);
+  if(heat){ ctx.fillStyle='rgba(255,170,80,.9)'; ctx.beginPath(); ctx.arc(300,40,22+Math.sin(t/300)*2,0,7); ctx.fill(); }
+  // 먼 아파트
+  ctx.fillStyle=mix('#AEBBC4','#2B3A55',night*0.5);
+  [[200,60,40,90],[250,40,36,110],[295,70,50,80],[180,85,22,60]].forEach(([x,y,w,h])=>ctx.fillRect(x,y-OFFY*0.3,w,h+OFFY*0.3));
+
+  if(ART.veranda){ ctx.drawImage(ART.veranda,0,0,W,H); }
+  else{
+    // 왼쪽 벽 (집 안쪽)
+    poly([[160,130],[0,210],[0,40],[160,-40]], '#F1F2EE');
+    poly([[160,130],[0,210],[0,196],[160,116]], '#DADDD8');
+    poly([[26,174],[124,125],[124,36],[26,85]], '#2F3B45'); // 창틀
+    poly([[30,170],[120,125],[120,40],[30,85]], mix('#7FA6BF','#33415C',night*0.6)); // 창문
+    ctx.fillStyle='rgba(255,255,255,.22)'; ctx.beginPath(); ctx.moveTo(40,150); ctx.lineTo(62,139); ctx.lineTo(62,70); ctx.lineTo(40,81); ctx.fill();
+    ctx.strokeStyle='#2F3B45'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(75,148); ctx.lineTo(75,63); ctx.stroke(); ctx.lineWidth=1;
+    // 바닥 타일
+    for(let r=-1;r<=2;r++) for(let c=-1;c<=3;c++){
+      const p=iso(c,r);
+      poly([[p.x,p.y-TH/2],[p.x+TW/2,p.y],[p.x,p.y+TH/2],[p.x-TW/2,p.y]], (c+r)%2?'#7F95A7':'#788EA0', '#AFC0CB');
+    }
+    // 바닥 앞 두께
+    poly([[0,210],[200,310],[200,322],[0,222]],'#5F7384');
+    poly([[200,310],[360,230],[360,242],[200,322]],'#52667A');
+    // 아래쪽 아파트 외벽
+    const bot=VH-OFFY+2;
+    poly([[0,222],[200,322],[200,bot],[0,bot]],'#DCE2E0');
+    poly([[200,322],[360,242],[360,bot],[200,bot]],'#C8D0CE');
+  }
+  // 난간 (뒤쪽)
+  ctx.strokeStyle='#2F3B45'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(160,92); ctx.lineTo(360,192); ctx.stroke();
+  ctx.lineWidth=2;
+  for(let k=0;k<=20;k++){ const x=160+k*10, y=130+k*5; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-38); ctx.stroke(); }
+  ctx.lineWidth=1;
+}
+
+// 자동 물주기: 화분 뒤에 꽂힌 파란 물통 + 떨어지는 물방울
+function drawDrip(x,y,t){
+  const bx=x+15, by=y-50;
+  ctx.fillStyle='#4E95C9'; ctx.strokeStyle='#235A80'; ctx.lineWidth=1;
+  roundRect(bx-6,by-14,12,14,3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(bx-4,by-11,2,8);
+  ctx.strokeStyle='#235A80'; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx-6,by+16); ctx.stroke();
+  const k=(t/900)%1; ctx.fillStyle='rgba(60,140,210,.85)'; ctx.beginPath(); ctx.ellipse(bx-6,by+18+k*6,1.3,2,0,0,7); ctx.fill();
+}
+function drawPot(i,t){
+  const {x,y}=potPos(i), p=S.pots[i];
+  const sel = i===S.sel, carried = HERO && HERO.carry===i;
+  // 그림자
+  if(!carried){ ctx.fillStyle='rgba(40,60,70,.18)'; ctx.beginPath(); ctx.ellipse(x,y+2,30*POT_K,12*POT_K,0,0,7); ctx.fill(); }
+  if(i===MOVE_SEL){ ctx.strokeStyle='#2F6B3A'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.ellipse(x,y+2,36*POT_K,16*POT_K,0,0,7); ctx.stroke(); ctx.lineWidth=1; }
+  else if(sel && !carried){ ctx.strokeStyle='#B5173A'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.ellipse(x,y+2,34*POT_K,15*POT_K,0,0,7); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth=1; }
+  ctx.save(); ctx.translate(x,y); ctx.scale(POT_K,POT_K); ctx.translate(-x,-y);
+  const nF = p ? (p.flowers||3) : 3;
+  const full = p ? plantArt(p) : ART.pot;
+  if(full){
+    // 화분째 그림. 시들수록·아플수록 색이 바램
+    const k=carried?(ART.hero_carry?0.55:0.7):1;   // 머리 위로 들 때는 작게 (드는 그림이면 두 손 사이에 맞게)
+    const w=full.naturalWidth/2*k, h=full.naturalHeight/2*k;
+    const fade = !p || p.rooting ? 0 : Math.max(p.stage===4?Math.min(1,p.bloomAge/5)*0.7:0, 1-p.health/100);
+    const sway=Math.sin(t/700+i)*(weatherActive('typhoon')?0.05:0.012);
+    ctx.save(); ctx.translate(x,y+4); ctx.rotate(sway);
+    if(fade>0.05) ctx.filter=`saturate(${(1-fade*0.75).toFixed(2)}) brightness(${(1-fade*0.15).toFixed(2)})`;
+    if(nF>3 && p && full===ART[`rose_${p.sp}_4`]){   // (예전 그림) 봄 만발: 맨 위 꽃을 떼어 와 뒤쪽에 두 송이 더
+      const s=k*0.5;
+      [[30,26,0.72],[172,50,0.68]].forEach(([cx,cy,z])=>ctx.drawImage(full,58,2,82,60,(cx-41*z)*s-w/2,(cy-30*z)*s-h,82*z*s,60*z*s));
+    }
+    ctx.drawImage(full,-w/2,-h,w,h); ctx.restore();
+    if(!p){ ctx.fillStyle='rgba(255,255,255,.9)'; ctx.font='11px Jua, sans-serif'; ctx.textAlign='center'; ctx.fillText(i+1,x,y-8); ctx.restore(); return; }
+    if(!carried){ if(p.cover && full!==ART.pot_cover) drawCover(x,y,t); if(p.grub>0 && !p.cover) drawGrubs(x,y-27,p,t); if(p.aphid>0 && !p.cover) drawAphids(x,y,p,t,h); }
+    if(carried){ ctx.restore(); return; }
+    ctx.fillStyle='rgba(255,255,255,.9)'; ctx.font='11px Jua, sans-serif'; ctx.textAlign='center'; ctx.fillText(i+1,x,y-8);
+    if(!p.rooting) drawPlantMarks(x,y-31,p,t,i,h-50,!!ART.aphid);   // 뿌리 내리는 중인 삽수는 돌볼 것이 없음   // 말풍선: 그림 꼭대기(흙에서 h-35) 조금 아래
+    ctx.restore(); return;
+  }
+  {
+    const OL='#5E2C14';
+    ctx.lineWidth=1.4; ctx.strokeStyle=OL;
+    ctx.fillStyle='#C9692F';
+    ctx.beginPath(); ctx.moveTo(x-25,y-30); ctx.lineTo(x+25,y-30); ctx.lineTo(x+18,y); ctx.quadraticCurveTo(x,y+7,x-18,y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#A9522A'; ctx.beginPath(); ctx.moveTo(x+6,y-30); ctx.lineTo(x+25,y-30); ctx.lineTo(x+18,y); ctx.quadraticCurveTo(x+12,y+4,x+6,y+5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(255,220,180,.35)'; ctx.beginPath(); ctx.moveTo(x-19,y-26); ctx.lineTo(x-13,y-26); ctx.lineTo(x-11,y-4); ctx.lineTo(x-15,y-4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#DB7C40'; ctx.beginPath(); ctx.ellipse(x,y-31,29,9,0,0,7); ctx.fill(); ctx.stroke();
+    const soil = p ? mix('#7A5636','#3A2418',p.water/100) : '#6B4A32';
+    ctx.fillStyle=soil; ctx.beginPath(); ctx.ellipse(x,y-31,23.5,6.2,0,0,7); ctx.fill();
+    ctx.lineWidth=1;
+    if(p && p.cover) drawCover(x,y,t);
+    if(p && p.grub>0) drawGrubs(x,y-31,p,t);
+  }
+  // 번호
+  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='11px Jua, sans-serif'; ctx.textAlign='center'; ctx.fillText(i+1,x,y-10);
+  if(p) drawRose(x,y-31,p,t,i);
+  ctx.restore();
+}
+
+// 화분째 그림: 지금 상태(단계·송이 수·겨울·덮개)에 맞는 그림. 클릭 판정도 같은 그림을 씀
+function plantArt(p){
+  if(p.rooting && ART.pot_cutting) return ART.pot_cutting;   // 삽수만 꽂힌 화분 (3일 뒤 성공하면 새싹)
+  if(p.cover && ART.pot_cover) return ART.pot_cover;
+  if(seasonOf(dayOf(S.hours))===3 && ART.pot_bare) return ART.pot_bare;   // 겨울: 단계와 상관없이 잎 없는 가지
+  const n=[1,2,3,5].includes(p.flowers)?p.flowers:3;
+  const c1 = p.cutOne && (p.stage===3 ? ART[`rose_${p.sp}_c1b`] : p.stage===4 ? ART[`rose_${p.sp}_c1f`] : null);   // 한 송이 잘라 판 뒤
+  const a = c1 || (p.stage<=1 ? ART.pot_sprout : p.stage===2 ? ART.pot_grow : p.stage===3 ? ART[`rose_${p.sp}_bud`] : ART[`rose_${p.sp}_f${n}`]);
+  return a || (p.stage===4 ? bloomArt(p) : null);
+}
+// (예전 그림) 만개 그림: 송이 수에 맞는 그림. 5송이는 3송이 그림에 꽃을 덧그림
+function bloomArt(p){ const n=p.flowers||3; return ART[`rose_${p.sp}_4${n===2?'a':n===1?'b':''}`] || ART[`rose_${p.sp}_4`]; }
+function drawRose(x,y,p,t,i){
+  const sp=SP[p.sp];
+  const art=ART[`rose_${p.sp}_${p.stage}`];
+  const storm=weatherActive('typhoon');
+  const sway = Math.sin(t/700+i)*(storm?6:1.5);
+  // (4단계 그림이 있으면 drawPot이 화분째 그려서 여기까지 오지 않음)
+  if(art){ ctx.save(); ctx.translate(x,y); ctx.rotate(sway*0.01); ctx.drawImage(art,-40,-118,80,120); ctx.restore(); return drawPlantMarks(x,y,p,t,i,70); }
+  const hBase=[12,26,46,56,60][p.stage] + (p.stage<4 ? ([14,20,10,4][p.stage]*p.grow/100) : 0);
+  const sick = 1-p.health/100;
+  const bare = seasonOf(dayOf(S.hours))===3;       // 월동: 잎 없이 갈색 가지만
+  const leaf = mix('#2F6B3A','#B7A64A',Math.min(1,sick*1.3));
+  const stem = bare ? mix('#6B4F38','#8A7A6A',sick) : mix('#3E5F2E','#8A7A3E',sick);
+  const nStem = p.stage===0?1: p.stage===1?2:3;
+  const tips=[];
+  for(let k=0;k<nStem;k++){
+    const off=(k-(nStem-1)/2)*10, h=hBase*(k===1?1:0.85);
+    const tx=x+off*1.4+sway*(h/60), ty=y-h;
+    ctx.strokeStyle=stem; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(x+off*0.3,y); ctx.quadraticCurveTo(x+off,y-h*0.5,tx,ty); ctx.stroke();
+    tips.push([tx,ty,h]);
+    if(bare){   // 잔가지와 가시, 끝에 겨울눈
+      ctx.lineWidth=1.2;
+      for(let l=1;l<=Math.min(3,Math.floor(h/15));l++){
+        const f=l/(Math.min(3,Math.floor(h/15))+1), lx=x+off*0.3+(tx-x-off*0.3)*f, ly=y-h*f, side=(l+k)%2?1:-1;
+        ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx+side*8,ly-6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(lx-side*1,ly+4); ctx.lineTo(lx-side*3.5,ly+2.5); ctx.stroke();
+      }
+      ctx.fillStyle='#8E3B2E'; ctx.beginPath(); ctx.ellipse(tx,ty-1,1.6,2.4,0,0,7); ctx.fill();
+      continue;
+    }
+    // 잎
+    const nl = p.stage===0?1:Math.min(4,1+Math.floor(h/16));
+    for(let l=0;l<nl;l++){
+      const f=(l+1)/(nl+1), lx=x+off*0.3+(tx-x-off*0.3)*f, ly=y-h*f, side=l%2?1:-1;
+      ctx.fillStyle=leaf; ctx.strokeStyle='#1E3B1F'; ctx.lineWidth=0.8; ctx.beginPath(); ctx.ellipse(lx+side*7,ly,7,3.6,side*0.5,0,7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(lx+side*2,ly); ctx.lineTo(lx+side*11,ly-side*1.5); ctx.stroke();
+    }
+  }
+  // 웃자란 가지
+  const nWild=Math.floor(p.wild/25);
+  for(let k=0;k<nWild;k++){
+    const dir=k%2?1:-1, h=hBase*0.6;
+    ctx.strokeStyle=stem; ctx.lineWidth=1.5; ctx.beginPath();
+    ctx.moveTo(x,y-h*0.3); ctx.quadraticCurveTo(x+dir*20,y-h*0.6-k*4,x+dir*(28+k*3)+sway,y-h*0.8-k*6); ctx.stroke();
+    if(!bare){ ctx.fillStyle=leaf; ctx.beginPath(); ctx.ellipse(x+dir*(28+k*3)+sway,y-h*0.8-k*6,5,2.5,dir,0,7); ctx.fill(); }
+  }
+  ctx.lineWidth=1;
+  // 꽃봉오리 / 꽃
+  if(p.stage===3){
+    tips.forEach(([tx,ty])=>{ ctx.strokeStyle='#1E3B1F'; ctx.lineWidth=0.8;
+      ctx.fillStyle=sp.color; ctx.beginPath(); ctx.ellipse(tx,ty-3,3.2,4.5*Math.min(1,0.4+p.grow/100),0,0,7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#3E7A35'; ctx.beginPath(); ctx.ellipse(tx,ty+1,4,3.6,0,0,Math.PI); ctx.fill(); ctx.stroke(); ctx.lineWidth=1; });
+  }else if(p.stage===4){
+    const wilt=Math.min(1,p.bloomAge/5);
+    tips.slice(0,Math.max(1,Math.min(tips.length,p.flowers||sp.blooms))).forEach(([tx,ty],k)=>drawBloom(tx,ty,sp,wilt,k));
+  }
+  drawPlantMarks(x,y,p,t,i,hBase);
+}
+
+function drawBloom(x,y,sp,wilt,k){
+  const r=9*(1-wilt*0.25);
+  const col=mix(sp.color,'#8A6E5A',wilt*0.6), dk=mix(sp.dark,'#5A4636',wilt*0.6);
+  for(let n=0;n<6;n++){
+    const a=n/6*Math.PI*2+k;
+    ctx.fillStyle= n%2?col:mix(sp.color,'#ffffff',0.15);
+    ctx.beginPath(); ctx.ellipse(x+Math.cos(a)*r*0.55,y+Math.sin(a)*r*0.4,r*0.6,r*0.48,a,0,7); ctx.fill();
+  }
+  ctx.fillStyle=dk; ctx.beginPath(); ctx.ellipse(x,y,r*0.42,r*0.32,0,0,7); ctx.fill();
+  ctx.strokeStyle=col; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(x,y,r*0.22,0.3,5.5); ctx.stroke(); ctx.lineWidth=1;
+  if(sp.id==='snow'){ ctx.strokeStyle='rgba(120,110,90,.5)'; ctx.beginPath(); ctx.ellipse(x,y,r*0.95,r*0.75,0,0,7); ctx.stroke(); }
+}
+
+// 흙 위로 기어 나온 굼벵이 (y = 흙 가운데)
+// 잎에 붙은 진딧물 그림 (h = 화분째 그림 높이)
+function drawAphids(x,y,p,t,h){
+  if(!ART.aphid) return;
+  const n=Math.min(3,Math.ceil(p.aphid/30)), w=ART.aphid.naturalWidth/2, hh=ART.aphid.naturalHeight/2;
+  [[-14,0.55],[15,0.68],[-2,0.82]].slice(0,n).forEach(([dx,f],k)=>{
+    const wob=Math.sin(t/400+k)*1.2; ctx.drawImage(ART.aphid,x+dx-w/2+wob,y-h*f-hh/2,w,hh); });
+}
+function drawGrubs(x,y,p,t){
+  const n=Math.min(3,Math.ceil(p.grub/30));
+  if(ART.grub){
+    const w=ART.grub.naturalWidth/2, hh=ART.grub.naturalHeight/2;
+    for(let k=0;k<n;k++){ const wob=Math.sin(t/300+k)*0.15; ctx.save(); ctx.translate(x-12+k*12,y-1+(k%2)*2); ctx.rotate(wob); if(k%2){ ctx.scale(-1,1); } ctx.drawImage(ART.grub,-w/2,-hh/2,w,hh); ctx.restore(); }
+    return;
+  }
+  for(let k=0;k<n;k++){
+    const gx=x-12+k*11, gy=y+1+(k%2)*2, w=Math.sin(t/300+k)*0.25;
+    ctx.save(); ctx.translate(gx,gy); ctx.rotate(w);
+    ctx.strokeStyle='#5A3B22'; ctx.lineWidth=4.6; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(0,0,3.2,0.3,3.6); ctx.stroke();
+    ctx.strokeStyle='#F3E6C8'; ctx.lineWidth=3.4; ctx.beginPath(); ctx.arc(0,0,3.2,0.3,3.6); ctx.stroke();
+    ctx.strokeStyle='rgba(150,120,80,.7)'; ctx.lineWidth=0.6;
+    for(const a of [1.1,1.9,2.7]){ ctx.beginPath(); ctx.moveTo(Math.cos(a)*1.6,Math.sin(a)*1.6); ctx.lineTo(Math.cos(a)*4.8,Math.sin(a)*4.8); ctx.stroke(); }
+    ctx.fillStyle='#B5652C'; ctx.beginPath(); ctx.arc(Math.cos(0.3)*3.2,Math.sin(0.3)*3.2,1.7,0,7); ctx.fill();
+    ctx.restore();
+  }
+}
+// 화분을 감싼 보온덮개 (x,y = 화분 바닥 가운데, 화분 테두리는 y-31)
+function drawCover(x,y,t){
+  ctx.save();
+  ctx.strokeStyle='#6E5A44'; ctx.lineWidth=1.3; ctx.fillStyle='#D8CCB4';
+  ctx.beginPath(); ctx.moveTo(x-26,y-28); ctx.quadraticCurveTo(x,y-20,x+26,y-28); ctx.lineTo(x+21,y+2); ctx.quadraticCurveTo(x,y+9,x-21,y+2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='rgba(120,100,70,.22)'; ctx.beginPath(); ctx.moveTo(x+6,y-24); ctx.lineTo(x+26,y-28); ctx.lineTo(x+21,y+2); ctx.quadraticCurveTo(x+13,y+6,x+6,y+6); ctx.closePath(); ctx.fill();
+  // 누빔 선
+  ctx.strokeStyle='rgba(110,90,68,.55)'; ctx.lineWidth=0.8; ctx.setLineDash([2.5,2]);
+  for(const f of [0.3,0.62]){ const yy=y-28+30*f; ctx.beginPath(); ctx.moveTo(x-26+5*f,yy); ctx.quadraticCurveTo(x,yy+7,x+26-5*f,yy); ctx.stroke(); }
+  for(const dx of [-12,0,12]){ ctx.beginPath(); ctx.moveTo(x+dx,y-23); ctx.lineTo(x+dx*0.8,y+5); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // 묶은 끈
+  ctx.strokeStyle='#B5173A'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(x-25,y-19); ctx.quadraticCurveTo(x,y-12,x+25,y-19); ctx.stroke();
+  ctx.fillStyle='#B5173A'; ctx.beginPath(); ctx.ellipse(x-5,y-15,3,1.8,-0.5,0,7); ctx.ellipse(x+1,y-15,3,1.8,0.5,0,7); ctx.fill();
+  ctx.restore();
+}
+function drawPlantMarks(x,y,p,t,i,h,noDots){
+  // 진딧물 점 (진딧물 그림을 따로 그렸으면 생략)
+  const n=noDots?0:Math.ceil(p.aphid/9);
+  for(let k=0;k<n;k++){
+    const a=k*2.4, rr=4+(k%4)*3;
+    ctx.fillStyle=k%3?'#9BD15A':'#6FA83A';
+    ctx.beginPath(); ctx.arc(x+Math.cos(a)*rr*1.4, y-h*0.45-Math.sin(a)*rr+Math.sin(t/200+k)*0.6, 1.7,0,7); ctx.fill();
+  }
+  // 상태 표시 (말풍선)
+  const flags=[];
+  if(p.water<25) flags.push(['물','#2E7DB5']);
+  if(p.food<15) flags.push(['비료','#B08A2E']);
+  if(p.wild>60) flags.push(['가지','#7C6A4E']);
+  if(p.aphid>0) flags.push(['벌레','#5E9A2F']);
+  if(p.grub>0) flags.push(['굼벵이','#8A6230']);
+  if(!p.cover && coverNeeded()) flags.push(['추워요','#3F6E96']);
+  if(p.stage===4) flags.push(['판매','#B5173A']);
+  ctx.font='10px Jua, sans-serif'; ctx.textAlign='center';
+  const by=y-h-26+Math.sin(t/400+i)*1.5;
+  let total=flags.reduce((s,f)=>s+ctx.measureText(f[0]).width+10,0)+(flags.length-1)*3, fx0=x-total/2;
+  flags.forEach(([txt,col])=>{
+    const w=ctx.measureText(txt).width+10;
+    ctx.fillStyle=col; roundRect(fx0,by-8,w,14,7); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText(txt,fx0+w/2,by+3);
+    fx0+=w+3;
+  });
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+// 말벌은 베란다를 이리저리 날아다님: 꽃 위, 아무 칸 위, 가끔 주인공 쪽으로. 주인공 가까이 오면 쏠 수 있음
+let WF=null;   // {x,y,tx,ty,hold,cool} 화면 좌표 (저장하지 않음, 새로고침하면 다시 날아 들어옴)
+function waspPickTarget(){
+  const r=Math.random(), bloomed=S.pots.map((p,i)=>p&&p.stage>=3?i:-1).filter(i=>i>=0);
+  let q;
+  if(r<0.4 && bloomed.length){ const pp=potPos(bloomed[Math.floor(Math.random()*bloomed.length)]); q={x:pp.x+(Math.random()-0.5)*20, y:pp.y-78}; }
+  else if(r<0.52){ q=heroScreen(-46); q={x:q.x+(Math.random()-0.5)*30, y:q.y+(Math.random()-0.5)*16}; }
+  else{ const c=C0+Math.random()*(C1-C0), rr=R0+Math.random()*(R1-R0), pp=iso(c,rr); q={x:pp.x, y:pp.y-55-Math.random()*30}; }
+  WF.tx=clamp(q.x,CROP+14,W-CROP-14); WF.ty=clamp(q.y,20,H-20);
+  WF.hold=0.4+Math.random()*1.6;
+}
+const waspHidden=()=>weatherActive('typhoon');   // 쫓거나 방제하기 전까지 밤낮 계속 돌아다님 (태풍 때만 숨음)
+function updateWasp(dt){
+  if(!S.wasp || waspHidden()){ WF=null; return; }
+  if(!WF || WF.owner!==S.wasp){ WF={x:W-CROP+20, y:30, tx:0, ty:0, hold:0, cool:1.5, owner:S.wasp}; waspPickTarget(); WF.hold=0; }   // 새 말벌은 바깥에서 날아 들어옴
+  const dx=WF.tx-WF.x, dy=WF.ty-WF.y, d=Math.hypot(dx,dy), v=70*dt;
+  if(d>v){ WF.x+=dx/d*v; WF.y+=dy/d*v; }
+  else{ WF.x=WF.tx; WF.y=WF.ty; WF.hold-=dt; if(WF.hold<=0) waspPickTarget(); }
+  // 주인공 몸 가까이 있으면 쏠 수 있음 (쫓는 동작 중엔 안 쏨, 날아 들어온 직후 잠깐은 봐줌)
+  WF.cool=Math.max(0,WF.cool-dt);
+  const me=heroScreen(-40), a=HERO.anim;
+  const swatting = a && (a.type==='swat' || a.type==='spray');
+  if(!swatting && !heroAway() && !WF.cool && !paused && Math.hypot(WF.x-me.x,WF.y-me.y)<22 && Math.random()<0.6*dt){ sting(); return; }
+  if(WF && Math.hypot(WF.x-me.x,WF.y-me.y)<22 && WF.hold>0.6) WF.hold=0.6;   // 주인공 곁에 오래 머물지는 않음
+}
+function waspPos(t){
+  if(!S.wasp || !WF) return null;
+  return {x:WF.x+Math.cos(t/380)*5, y:WF.y+Math.sin(t/260)*4};
+}
+function drawWasp(t){
+  const q=waspPos(t); if(!q) return;
+  if(ART.wasp){ const w=ART.wasp.naturalWidth/2, h=ART.wasp.naturalHeight/2, b=Math.sin(t/60)*1.2; ctx.drawImage(ART.wasp,q.x-w/2,q.y-h/2+b,w,h); return; }
+  const flap=Math.sin(t/25)*3;
+  ctx.fillStyle='rgba(220,235,245,.85)';
+  ctx.beginPath(); ctx.ellipse(q.x-3,q.y-7-flap,6,3.5,-0.5,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(q.x+3,q.y-7+flap,6,3.5,0.5,0,7); ctx.fill();
+  ctx.fillStyle='#E6B422'; ctx.beginPath(); ctx.ellipse(q.x,q.y,9,5.5,0,0,7); ctx.fill();
+  ctx.fillStyle='#2A2A2A'; [-3,1,5].forEach(d=>ctx.fillRect(q.x+d,q.y-5,2,10));
+  ctx.beginPath(); ctx.arc(q.x-9,q.y-1,3.5,0,7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(q.x+9,q.y); ctx.lineTo(q.x+13,q.y+1); ctx.lineTo(q.x+9,q.y+2); ctx.fill();
+  // 위험 원
+  ctx.strokeStyle='rgba(181,23,58,.35)'; ctx.setLineDash([3,4]); ctx.beginPath(); ctx.arc(q.x,q.y,18,0,7); ctx.stroke(); ctx.setLineDash([]);
+}
+
+function drawWeatherFx(t){
+  if(weatherActive('typhoon')){
+    ctx.strokeStyle='rgba(220,235,250,.55)';
+    for(let k=0;k<50;k++){ const x=((k*53+t*0.5)%420)-30, y=((k*97+t*0.9)%VH)-OFFY; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-8,y+16); ctx.stroke(); }
+  }
+  if(weatherActive('rain')){
+    ctx.fillStyle='rgba(60,75,95,.16)'; ctx.fillRect(0,-OFFY,W,VH);
+    ctx.strokeStyle='rgba(215,230,245,.6)'; ctx.lineWidth=1;
+    for(let k=0;k<70;k++){ const x=((k*47+t*0.12)%400)-20, y=((k*89+t*0.55)%(VH+20))-OFFY-10; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-3,y+11); ctx.stroke(); }
+  }
+  if(weatherActive('heat') && !S.weather.prepared){ ctx.fillStyle='rgba(255,140,60,.10)'; ctx.fillRect(0,-OFFY,W,VH); }
+  if(weatherActive('heat') && S.weather.prepared){ ctx.fillStyle='rgba(40,60,60,.18)'; poly([[10,150],[200,60],[360,140],[170,235]],'rgba(40,60,60,.14)'); }
+  const night = nightLevel(S.hours%24);
+  // 밤 배경 그림이 있으면 배경은 이미 어두움 → 화분·주인공만 살짝 어둡게
+  if(night>0){ ctx.fillStyle=`rgba(30,40,70,${night*(ART.bg_night&&ART[bgKey()]?0.14:0.28)})`; ctx.fillRect(0,-OFFY,W,VH); }
+}
+
+function drawEffects(dt){
+  for(let k=effects.length-1;k>=0;k--){
+    const e=effects[k]; e.t+=dt;
+    if(e.kind==='text'){
+      ctx.globalAlpha=Math.max(0,1-e.t/1.2); ctx.fillStyle=e.color; ctx.font='14px Jua, sans-serif'; ctx.textAlign='center';
+      ctx.fillText(e.text,e.x,e.y-e.t*30); ctx.globalAlpha=1;
+      if(e.t>1.2) effects.splice(k,1);
+    }else if(e.kind==='arc'){                 // 물방울·비료 알갱이·분무: 출발점→도착점 포물선
+      const f=Math.min(1,e.t/e.d), x=e.x0+(e.x1-e.x0)*f, y=e.y0+(e.y1-e.y0)*f - Math.sin(f*Math.PI)*e.h;
+      ctx.fillStyle=e.color;
+      if(e.shape==='puff'){ ctx.globalAlpha=0.55*(1-f); ctx.beginPath(); ctx.arc(x,y,2+f*7,0,7); ctx.fill(); ctx.globalAlpha=1; }
+      else if(e.shape==='drop'){ ctx.beginPath(); ctx.ellipse(x,y,1.6,2.8,0,0,7); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(x,y,1.5,0,7); ctx.fill(); }
+      if(e.t>=e.d) effects.splice(k,1);
+    }else if(e.kind==='leaf'){
+      e.x+=e.vx*dt; e.y+=e.vy*dt; e.vy+=120*dt;
+      ctx.fillStyle='#3E7A3A'; ctx.beginPath(); ctx.ellipse(e.x,e.y,3.5,1.8,e.t*6,0,7); ctx.fill();
+      if(e.t>0.8) effects.splice(k,1);
+    }
+  }
+}
+
+/* ================= 밤 손님 그리기 ================= */
+// 난간 쪽에서 들어와 목표 화분까지 갔다가 돌아감. 진행은 게임 시간(사건 시각 앞뒤 1.5시간)으로
+const NIGHT_IN={cat:{c:3.9,r:-0.4}, thief:{c:3.9,r:1.4}};
+function nightActor(e){
+  const u=(S.hours-(e.at-1.5))/3; if(u<0||u>1) return null;
+  const a=iso(NIGHT_IN[e.type].c, NIGHT_IN[e.type].r);
+  const i=e.i;
+  const b=i>=0 && S.pos[i] ? potPos(i) : iso(1.5,0.5);
+  const tgt={x:b.x+16, y:b.y+6};
+  const flee=e.type==='thief' && e.flee && u>0.5;
+  let k, dir;
+  if(u<0.45){ k=u/0.45; dir=tgt.x<a.x?-1:1; }
+  else if(u<0.55 && !flee){ k=1; dir=tgt.x<a.x?-1:1; }
+  else { k=flee ? 1-Math.min(1,(u-0.5)/0.18) : 1-(u-0.55)/0.45; dir=tgt.x<a.x?1:-1; }
+  return {x:a.x+(tgt.x-a.x)*k, y:a.y+(tgt.y-a.y)*k, dir, walk:!(u>=0.45&&u<0.55&&!flee), u, i, flee};
+}
+function drawCat(x,y,dir,t,walk){
+  if(ART.night_cat){ const im=ART.night_cat, w=im.naturalWidth/2, h=im.naturalHeight/2; ctx.save(); ctx.translate(x,y); ctx.scale(dir,1); ctx.drawImage(im,-w/2,-h,w,h); ctx.restore(); return; }
+  const st=walk?Math.sin(t/90)*2:0;
+  ctx.save(); ctx.translate(x,y); ctx.scale(dir,1);
+  ctx.fillStyle='#2C2F3A'; ctx.strokeStyle='#4C5266'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(-11,-9); ctx.quadraticCurveTo(-22,-14,-19,-26+st*0.5); ctx.lineWidth=3; ctx.strokeStyle='#2C2F3A'; ctx.stroke(); ctx.lineWidth=1;   // 꼬리
+  ctx.beginPath(); ctx.ellipse(0,-10,12,6.5,0,0,7); ctx.fill();                       // 몸
+  [[-8,st],[ -3,-st],[5,st],[9,-st]].forEach(([lx,o])=>{ ctx.fillRect(lx-1.2,-6,2.6,6+o*0.4); });   // 다리
+  ctx.beginPath(); ctx.arc(11,-15,5.5,0,7); ctx.fill();                               // 머리
+  ctx.beginPath(); ctx.moveTo(7.5,-18.5); ctx.lineTo(8.5,-24); ctx.lineTo(11.5,-19.5); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(12,-20); ctx.lineTo(15,-24); ctx.lineTo(16,-18); ctx.fill();
+  ctx.restore();
+}
+function drawThief(x,y,dir,t,walk,carry){   // carry: 꽃을 꺾어 나가는 중 → 장미 든 그림, 아니면 손전등 든 그림
+  const art = carry ? (ART.night_thief||ART.night_thief_in) : (ART.night_thief_in||ART.night_thief);
+  if(art){ const im=art, w=im.naturalWidth/2, h=im.naturalHeight/2; ctx.save(); ctx.translate(x,y); ctx.scale(dir,1); ctx.drawImage(im,-w/2,-h,w,h); ctx.restore(); return; }
+  const st=walk?Math.sin(t/110)*3:0;
+  ctx.save(); ctx.translate(x,y); ctx.scale(dir,1); ctx.fillStyle='#1F2430';
+  ctx.fillRect(-5+st*0.3,-18,4,18); ctx.fillRect(1-st*0.3,-18,4,18);                  // 다리
+  roundRect(-8,-40,16,24,5); ctx.fill();                                               // 몸
+  ctx.beginPath(); ctx.arc(0,-46,7,0,7); ctx.fill();                                   // 머리
+  ctx.fillStyle='#2E3445'; ctx.beginPath(); ctx.ellipse(0,-50,8,4,0,Math.PI,0); ctx.fill();   // 모자
+  ctx.strokeStyle='#1F2430'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(5,-34); ctx.lineTo(13,-28); ctx.stroke(); ctx.lineWidth=1;   // 손전등 든 팔
+  ctx.restore();
+}
+// 센서등(벽)·고양이 매트(난간 앞) 위치
+const LAMP={x:70, y:58}, MAT=()=>iso(3.75,0.5);
+function drawNight(t,glow){
+  const ev=S.nightEv ? S.nightEv.ev : [];
+  if(!glow){
+    if(S.gear.mat){ const m=MAT(); if(ART.cat_mat){ const im=ART.cat_mat, w=im.naturalWidth/2, h=im.naturalHeight/2; ctx.drawImage(im,m.x-w/2,m.y-h/2,w,h); }
+      else poly([[m.x,m.y-9],[m.x+16,m.y],[m.x,m.y+9],[m.x-16,m.y]],'#6E8B5A','#4D6640'); }
+    if(S.gear.light){ if(ART.sensor_light){ const im=ART.sensor_light, w=im.naturalWidth/2, h=im.naturalHeight/2; ctx.drawImage(im,LAMP.x-w/2,LAMP.y-h/2,w,h); }
+      else { ctx.fillStyle='#E7E2D4'; ctx.strokeStyle='#8F8A7C'; roundRect(LAMP.x-7,LAMP.y-5,14,10,3); ctx.fill(); ctx.stroke(); ctx.fillStyle='#C9C2AE'; ctx.beginPath(); ctx.arc(LAMP.x,LAMP.y+5,4,0,Math.PI); ctx.fill(); } }
+    for(const e of ev){ const a=nightActor(e); if(!a) continue;
+      if(e.type==='cat') drawCat(a.x,a.y,a.dir,t,a.walk); else drawThief(a.x,a.y,a.dir,t,a.walk, e.done && !e.flee && a.u>=0.5); }
+    return;
+  }
+  // 어두운 막 위에: 고양이 눈, 손전등, 센서등 불빛, 서리
+  for(const e of ev){ const a=nightActor(e); if(!a) continue;
+    if(e.type==='cat' && !ART.night_cat){ const blink=Math.sin(t/400)>0.93; if(!blink){ ctx.fillStyle='#F6E05E'; [[13.5,-15.5],[10.5,-15.5]].forEach(([ex,ey])=>{ ctx.beginPath(); ctx.arc(a.x+ex*a.dir,a.y+ey,1.3,0,7); ctx.fill(); }); } }
+    if(e.type==='thief' && !a.flee){
+      if(e.done) continue;   // 꽃을 꺾은 뒤엔 손전등을 끄고 나감
+      const hx=a.x+(ART.night_thief_in?22:13)*a.dir, hy=a.y-(ART.night_thief_in?27:28), sw=Math.sin(t/500)*0.25;
+      const g=ctx.createRadialGradient(hx,hy,2,hx,hy,70); g.addColorStop(0,'rgba(255,240,170,.55)'); g.addColorStop(1,'rgba(255,240,170,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(hx,hy); ctx.arc(hx,hy,70,(a.dir>0?0.35:Math.PI-0.35-0.5)+sw,(a.dir>0?0.85:Math.PI-0.35)+sw); ctx.closePath(); ctx.fill();
+    }
+    if(e.type==='thief' && e.flee && a.u>0.45){   // 센서등이 켜짐
+      const g=ctx.createRadialGradient(LAMP.x,LAMP.y,4,LAMP.x,LAMP.y,190); g.addColorStop(0,'rgba(255,250,215,.85)'); g.addColorStop(1,'rgba(255,250,215,0)');
+      ctx.fillStyle=g; ctx.fillRect(0,-OFFY,W,VH);
+    }
+  }
+  if(S.frost && S.hours>=S.frost.at-0.5){
+    const melt=S.hours>S.frost.clear-2 ? clamp(1-(S.hours-(S.frost.clear-2))/2,0,1) : 1;
+    ctx.fillStyle=`rgba(215,232,250,${0.2*melt})`; ctx.fillRect(0,-OFFY,W,VH);
+    ctx.fillStyle=`rgba(255,255,255,${0.85*melt})`;
+    for(let k=0;k<46;k++){ const x=(k*73)%W, y=150+((k*131)%160), r=0.8+(k%3)*0.5; ctx.beginPath(); ctx.arc(x+Math.sin(t/900+k)*0.6,y,r,0,7); ctx.fill(); }
+    S.pots.forEach((p,i)=>{ if(!p || p.cover || p.rooting || (HERO&&HERO.carry===i)) return; const q=potPos(i);
+      ctx.fillStyle=`rgba(240,248,255,${0.75*melt})`; ctx.beginPath(); ctx.ellipse(q.x,q.y-31*POT_K,20*POT_K,5*POT_K,0,0,7); ctx.fill(); });
+  }
+}
+
+/* ================= 입력 ================= */
+cv.addEventListener('click',e=>{
+  if(paused || !ART_READY) return;
+  const rc=cv.getBoundingClientRect();
+  const x=(e.clientX-rc.left)/scale+CROP, y=(e.clientY-rc.top)/scale-OFFY;
+  const q=waspPos(performance.now());
+  if(q && Math.hypot(x-q.x,y-q.y)<17){ swatWasp(); return; }
+  // 옮기기 중: 빈 바닥 칸을 먼저 봄 (화분 뒤쪽 칸이 장미 판정에 가려지지 않게)
+  const k=cellAt(x,y);
+  if(MOVE_SEL>=0 && inGrid(k.c,k.r) && potAt(k.c,k.r)<0){
+    if(orderJob({tool:'move', i:MOVE_SEL, dest:k})){ MOVE_SEL=-1; renderUI(); }
+    return;
+  }
+  // ① 화분 몸통, 만개 그림은 그림 전체 (앞쪽부터: 앞 그림이 뒤 화분을 가리므로)
+  // ② 코드로 그린 장미 잎·꽃 (앞쪽부터)
+  const order=[...S.pots.keys()].filter(i=>HERO.carry!==i).sort((a,b)=>potPos(b).y-potPos(a).y);
+  for(const i of order){
+    const p=potPos(i), pt=S.pots[i], art=pt ? plantArt(pt) : ART.pot;
+    if(Math.abs(x-p.x)<30*POT_K && y>p.y-40*POT_K && y<p.y+8*POT_K){ useTool(tool,i); return; }
+    if(art && artSolid(art, (x-p.x)/POT_K*2+art.naturalWidth/2, ((y-p.y)/POT_K-4)*2+art.naturalHeight)){ useTool(tool,i); return; }
+  }
+  for(const i of order){
+    const p=potPos(i);
+    if(S.pots[i] && Math.abs(x-p.x)<34*POT_K && y>p.y-110*POT_K && y<=p.y-40*POT_K){ useTool(tool,i); return; }
+  }
+  // ③ 바닥 칸: 주인공이 그리로 걸어감
+  if(!inGrid(k.c,k.r) || potAt(k.c,k.r)>=0 || MOVE_SEL>=0) return;
+  orderJob({tool:'goto', dest:k});
+});
+
+
+/* ================= 주인공 ================= */
+const JOB_ANIM = {          // 동작 이름, 걸리는 시간(초)
+  water:['water',1.2], fert:['fert',1.1], prune:['prune',1.1], spray:['spray',1.1],
+  cut:['prune',1.0], graft:['graft',1.3], sell:['sell',1.1], plant:['plant',0.9], wrap:['plant',1.1], swat:['swat',0.8], swatSpray:['spray',0.9],
+};
+function heroToFree(){   // 화분과 겹쳐 있으면 가장 가까운 빈 칸으로
+  const homeFree=potAt(HERO_HOME.c,HERO_HOME.r)<0;
+  const reach=q=>!homeFree || (q.c===HERO_HOME.c&&q.r===HERO_HOME.r) || !!findPath(HERO_HOME,[q]);   // 화분에 둘러싸여 갇힌 칸은 피함
+  const here=heroCell();
+  if(potAt(here.c,here.r)<0 && reach(here)) return;
+  const f=freeCells().filter(reach).sort((a,b)=>Math.abs(a.c-HERO.c)+Math.abs(a.r-HERO.r)-Math.abs(b.c-HERO.c)-Math.abs(b.r-HERO.r))[0];
+  if(f){ HERO.c=f.c; HERO.r=f.r; }
+}
+function heroInit(){
+  HERO={c:S.hero.c, r:S.hero.r, dir:1, path:[], arrive:null, anim:null, queue:[], job:null, carry:-1, walkT:0, idle:0,
+        home:'out', alpha:1, fadeT:0};
+  heroToFree();
+  if(isNightOut()){ const d=doorCell(); if(d){ HERO.c=d.c; HERO.r=d.r; } HERO.inC=Math.round(HERO.c); HERO.inR=Math.round(HERO.r); HERO.home='in'; HERO.alpha=0; }   // 밤에 열면 집 안에 있음
+}
+// 집으로 드나드는 곳: 창(베란다 문) 앞 왼쪽 벽 줄의 빈 칸
+const DOOR={c:-1, r:0.5};
+function doorCell(){   // 주인공이 걸어갈 수 있는 빈 칸 중 문에 가장 가까운 칸
+  const here=heroCell();
+  const f=freeCells().filter(q=>(q.c===here.c&&q.r===here.r) || findPath(here,[q]));
+  if(!f.length) return null;
+  return f.sort((a,b)=>Math.hypot(a.c-DOOR.c,a.r-DOOR.r)-Math.hypot(b.c-DOOR.c,b.r-DOOR.r))[0];
+}
+const heroAway=()=>HERO && HERO.home!=='out';
+function awayMsg(){ return `밤이라 주인공이 집에 들어가 있어요. 아침 ${sunOf()[0]}시에 나와요.`; }
+// 밤이 되면 하던 일만 마치고 문으로 걸어가 집으로 들어감, 해가 뜨면 나옴
+function heroDayNight(dt){
+  const h=HERO, night=isNightOut();
+  if(h.home==='out'){
+    if(!night || h.anim || h.job || h.carry>=0 || h.path.length || h.arrive) return false;
+    if(h.queue.length){ h.queue=[]; toast('해가 져서 남은 일은 내일 해요.'); }
+    MOVE_SEL=-1; h.home='leaving';
+    toast(`해가 졌어요. 주인공이 집으로 들어가요. (아침 ${sunOf()[0]}시에 나와요)`);
+    const d=doorCell(), path=d && findPath(heroCell(),[d]);
+    if(path && path.length){ h.path=path; h.arrive=()=>{ h.home='fading'; h.fadeT=0; }; }
+    else { h.home='fading'; h.fadeT=0; }
+    const last=d && path && path.length ? path[path.length-1] : heroCell(); h.inC=last.c; h.inR=last.r;   // 아침에 이 칸으로 나옴
+    return true;
+  }
+  if(h.home==='leaving') return false;   // 문까지 걷는 중 (아래 걷기 처리)
+  if(h.home==='fading'){                  // 문 안으로 들어가며 사라짐
+    h.fadeT+=dt; h.walkT+=dt; h.dir=-1; h.c-=dt*0.9;
+    h.alpha=Math.max(0,1-h.fadeT/0.8);
+    if(h.fadeT>=0.8){ h.home='in'; h.alpha=0; h.c=h.inC; h.r=h.inR; }
+    return true;
+  }
+  if(h.home==='in'){
+    if(night) return true;
+    let c=h.inC??Math.round(h.c), r=h.inR??Math.round(h.r);
+    if(potAt(c,r)>=0){ const d=doorCell(); if(d){ c=d.c; r=d.r; } }
+    h.inC=c; h.inR=r; h.c=c-0.72; h.r=r; h.home='coming'; h.fadeT=0; h.dir=1;
+    toast('해가 떴어요. 주인공이 베란다로 나왔어요.');
+    return true;
+  }
+  if(h.home==='coming'){                  // 문에서 나오며 나타남
+    h.fadeT+=dt; h.walkT+=dt; h.c+=dt*0.9; h.alpha=Math.min(1,h.fadeT/0.8);
+    if(h.fadeT>=0.8){ h.home='out'; h.alpha=1; h.c=h.inC; h.r=h.inR; h.idle=0; }
+    return true;
+  }
+  return false;
+}
+function heroReset(){
+  Object.assign(HERO,{path:[],arrive:null,anim:null,queue:[],job:null,carry:-1,home:'out',alpha:1,fadeT:0});   // 밤이면 다음 프레임에 다시 집으로 들어감
+  HERO.c=Math.round(HERO.c); HERO.r=Math.round(HERO.r);
+  heroToFree();
+}
+const heroCell=()=>({c:Math.round(HERO.c), r:Math.round(HERO.r)});
+function heroScreen(dy){ const p=iso(HERO.c,HERO.r); return {x:p.x, y:p.y+dy}; }
+function heroHas(tool){ return (HERO.job&&HERO.job.tool===tool) || HERO.queue.some(j=>j.tool===tool); }
+function freeCells(){
+  const out=[];
+  for(let r=R0;r<=R1;r++) for(let c=C0;c<=C1;c++) if(potAt(c,r)<0) out.push({c,r});
+  return out;
+}
+function orderJob(j){
+  if(heroAway() || isNightOut()){ toast(heroAway()?awayMsg():'해가 져서 주인공이 곧 집에 들어가요. 내일 아침에 맡겨 주세요.'); return false; }
+  if(j.tool==='goto'){
+    HERO.queue=HERO.queue.filter(q=>q.tool!=='goto');
+    if(HERO.job && HERO.job.tool==='goto'){          // 걷던 길은 다음 칸까지만 가고 멈춤
+      HERO.path=HERO.path.slice(0,1); HERO.arrive=null; HERO.job=null;
+    }
+  }
+  if(HERO.queue.length>=4){ toast('주인공이 아직 바빠요. 하던 일을 끝내면 다시 시켜 주세요.'); return false; }
+  const all=[HERO.job,...HERO.queue].filter(Boolean);
+  if(j.tool!=='goto' && j.tool!=='move' && all.some(q=>q.tool===j.tool&&q.i===j.i)){ toast('이미 맡긴 일이에요.'); return false; }
+  if(j.tool==='move'){
+    if(all.some(q=>q.tool==='move'&&q.i===j.i)){ toast(`${j.i+1}번 화분은 이미 옮기는 중이에요.`); return false; }
+    if(all.some(q=>q.tool==='move'&&q.dest.c===j.dest.c&&q.dest.r===j.dest.r)){ toast('그 칸에는 이미 다른 화분을 놓기로 했어요.'); return false; }
+  }
+  if(j.tool==='wrap' && coversFree()<=0){ toast('보온덮개가 없어요. 위 경보 막대에서 먼저 사세요.'); return false; }
+  if(j.tool==='plant' || j.tool==='graft'){
+    // 맡긴 일을 순서대로 따라가며 삽수·가지(접수)가 남는지 셈 (가지는 하나만 들 수 있음)
+    let cut=!!S.cutting, sc=!!S.scion;
+    for(const q of [...all, j]){
+      if(q.tool==='cut') cut=true;
+      else if(q.tool==='prune') sc=true;
+      else if(q.tool==='plant'){
+        if(cut) cut=false; else if(sc) sc=false;
+        else if(q===j){ toast('심을 가지가 없어요. 자란 장미에서 삽수를 자르거나 가지치기로 가지를 얻으세요.'); return false; }
+      }else if(q.tool==='graft'){
+        if(sc) sc=false;
+        else if(q===j){ toast('접목할 가지가 없어요. 들고 있는 가지는 먼저 맡긴 삽목에 쓰여요.'); return false; }
+      }
+    }
+  }
+  HERO.queue.push(j);
+  return true;
+}
+// 가로·세로 칸 이동으로 goals 중 하나까지 가는 길 (화분은 못 지나감)
+function findPath(from, goals){
+  const key=(c,r)=>c+','+r, want=new Set(goals.map(g=>key(g.c,g.r)));
+  const prev=new Map([[key(from.c,from.r),null]]), q=[from];
+  while(q.length){
+    const cur=q.shift();
+    if(want.has(key(cur.c,cur.r))){
+      const path=[]; let n=cur;
+      while(n){ path.unshift(n); n=prev.get(key(n.c,n.r)); }
+      return path.slice(1);
+    }
+    for(const [dc,dr] of [[0,1],[1,0],[-1,0],[0,-1]]){
+      const n={c:cur.c+dc, r:cur.r+dr}, k=key(n.c,n.r);
+      if(!inGrid(n.c,n.r) || prev.has(k) || potAt(n.c,n.r)>=0) continue;
+      prev.set(k,cur); q.push(n);
+    }
+  }
+  return null;
+}
+function standCells(c,r){
+  return [[0,1],[1,0],[-1,0],[0,-1]].map(([dc,dr])=>({c:c+dc,r:r+dr})).filter(n=>inGrid(n.c,n.r)&&potAt(n.c,n.r)<0);
+}
+// (c,r) 칸 옆으로 걸어가서 then()
+function goNextTo(c,r,then,label){
+  const goals=standCells(c,r), from=heroCell();
+  const blocked=()=>{ toast(`${label||'그 칸'} 주변이 화분으로 막혀 다가갈 수 없어요. 화분을 옮겨 길을 내 주세요.`); if(HERO.carry>=0){ HERO.carry=-1; renderUI(); } endJob(); };
+  if(goals.some(g=>g.c===from.c&&g.r===from.r) && Math.abs(HERO.c-from.c)<0.01 && Math.abs(HERO.r-from.r)<0.01){ HERO.path=[]; HERO.arrive=then; return; }
+  if(!goals.length){ blocked(); return; }
+  // 화면 앞쪽 칸(c+1 또는 r+1)을 우선: 뒤쪽에 서면 장미에 가려 동작이 안 보임
+  let path=null, best=1e9;
+  for(const g of goals){
+    const pth=findPath(from,[g]); if(!pth) continue;
+    const cost=pth.length + ((g.c+g.r) > (c+r) ? 0 : 4);
+    if(cost<best){ best=cost; path=pth; }
+  }
+  if(!path){ blocked(); return; }
+  HERO.path=path; HERO.arrive=then;
+}
+function faceTo(x){ const h=heroScreen(0); if(Math.abs(x-h.x)>2) HERO.dir = x>h.x?1:-1; }
+function heroPlay(type,dur,done,i){ HERO.anim={type,t:0,dur,done:done||null,i,acc:0}; }
+function endJob(){ HERO.job=null; }
+
+function startJob(j){
+  HERO.job=j; HERO.idle=0;
+  if(j.tool==='goto'){
+    const path=findPath(heroCell(),[j.dest]);
+    if(!path){ toast('그 칸으로 가는 길이 막혀 있어요.'); endJob(); return; }
+    HERO.path=path; HERO.arrive=endJob; return;
+  }
+  if(j.tool==='move'){
+    const a=S.pos[j.i];
+    if(potAt(j.dest.c,j.dest.r)>=0){ toast('그 칸은 이미 화분이 있어요.'); endJob(); return; }
+    goNextTo(a.c,a.r,()=>{
+      faceTo(iso(a.c,a.r).x);
+      heroPlay('lift',0.5,()=>{
+        HERO.carry=j.i;
+        let d=j.dest;
+        if(potAt(d.c,d.r)>=0 || !inGrid(d.c,d.r)) d={c:a.c,r:a.r};   // 그새 자리가 찼으면 제자리로
+        goNextTo(d.c,d.r,()=>{
+          faceTo(iso(d.c,d.r).x);
+          heroPlay('place',0.5,()=>{
+            if(potAt(d.c,d.r)>=0) d={c:a.c,r:a.r};
+            const back = d.c===a.c && d.r===a.r;
+            S.pos[j.i]={c:d.c,r:d.r}; HERO.carry=-1;
+            toast(back ? `놓을 칸이 차서 ${j.i+1}번 화분을 제자리에 두었어요.` : `${j.i+1}번 화분을 옮겼어요.`);
+            save(); renderUI(); endJob();
+          });
+        },'놓을 칸');
+      });
+    },`${j.i+1}번 화분`);
+    return;
+  }
+  const isSwat = j.tool==='swat'||j.tool==='swatSpray';
+  if(isSwat){   // 말벌 쫓기: 말벌이 있던 칸으로 가서, 아직 가까이 있으면 휘두름
+    if(!WF || !S.wasp){ endJob(); return; }
+    const k=cellAt(WF.x, WF.y+60);   // 지금 말벌 바로 아래 바닥 칸으로 감
+    goNextTo(clamp(k.c,C0,C1),clamp(k.r,R0,R1),()=>{
+      const q=waspPos(performance.now()), me=heroScreen(-40);
+      if(!S.wasp || !q){ endJob(); return; }
+      if(Math.hypot(q.x-me.x,q.y-me.y)>95){ toast('말벌이 다른 곳으로 날아갔어요. 다시 눌러 쫓으세요.'); endJob(); return; }
+      faceTo(q.x);
+      const [type,dur]=JOB_ANIM[j.tool];
+      heroPlay(type,dur,()=>{ applySwat(j.tool==='swatSpray'); endJob(); });
+    },'말벌 있는 곳');
+    return;
+  }
+  const a=S.pos[j.i];
+  goNextTo(a.c,a.r,()=>{
+    const pp=iso(a.c,a.r); faceTo(pp.x);
+    if(j.tool!=='plant'){
+      const p=S.pots[j.i];
+      if(!p){ endJob(); return; }
+      const no=refuse(j.tool,p); if(no){ toast(no); endJob(); return; }
+    }
+    const [type,dur]=JOB_ANIM[j.tool];
+    heroPlay(type,dur,()=>{
+      applyTool(j.tool,j.i);
+      endJob();
+    },j.i);
+  },`${j.i+1}번 화분`);
+}
+
+function updateHero(dt){
+  const h=HERO;
+  if(heroDayNight(dt)) return;
+  if(h.anim){
+    const a=h.anim; a.t+=dt; a.acc+=dt; animFx(a);
+    if(a.t>=a.dur){ h.anim=null; if(a.done) a.done(); }
+    return;
+  }
+  if(h.path.length){
+    const n=h.path[0], dc=n.c-h.c, dr=n.r-h.r, d=Math.hypot(dc,dr), sp=(h.carry>=0?2.2:3)*dt;
+    if(Math.abs(dc-dr)>0.01) h.dir = (dc-dr)>0 ? 1 : -1;      // 화면 가로 = c-r
+    h.walkT+=dt;
+    if(d<=sp){ h.c=n.c; h.r=n.r; h.path.shift(); }
+    else { h.c+=dc/d*sp; h.r+=dr/d*sp; }
+    if(!h.path.length && h.arrive){ const f=h.arrive; h.arrive=null; f(); }
+    return;
+  }
+  if(h.home!=='out') return;
+  if(h.arrive){ const f=h.arrive; h.arrive=null; f(); return; }
+  if(h.job) return;
+  if(h.queue.length){ startJob(h.queue.shift()); return; }
+  // 할 일이 없으면 가끔 베란다를 거닐기
+  h.idle+=dt;
+  if(h.idle>8+Math.random()*6){
+    h.idle=0;
+    const here=heroCell(), opts=freeCells().filter(f=>Math.abs(f.c-here.c)+Math.abs(f.r-here.r)<=2 && !(f.c===here.c&&f.r===here.r));
+    if(opts.length){ const f=opts[Math.floor(Math.random()*opts.length)]; const path=findPath(here,[f]); if(path){ h.path=path; } }
+  }
+}
+
+// 동작 중에 나오는 물방울·알갱이·분무·잎
+function animFx(a){
+  if(a.i==null) return;
+  const pos=S.pos[a.i]; if(!pos) return;
+  const pp=iso(pos.c,pos.r), h=heroScreen(0), d=HERO.dir, k=a.t/a.dur;
+  const every=(sec)=>{ if(a.acc>=sec){ a.acc=0; return true; } return false; };
+  if(a.type==='water' && k>0.25 && k<0.9 && every(0.04))
+    effects.push({kind:'arc',x0:h.x+d*24,y0:h.y-24,x1:pp.x-10+Math.random()*20,y1:pp.y-31,d:0.35,h:6,color:'rgba(60,140,210,.85)',shape:'drop',t:0});
+  if(a.type==='fert' && k>0.3 && k<0.9 && every(0.06))
+    effects.push({kind:'arc',x0:h.x+d*20,y0:h.y-30,x1:pp.x-10+Math.random()*20,y1:pp.y-31,d:0.4,h:10,color:'#8A6D1F',shape:'dot',t:0});
+  if(a.type==='spray' && k>0.2 && k<0.85 && every(0.05))
+    effects.push({kind:'arc',x0:h.x+d*22,y0:h.y-32,x1:pp.x-12+Math.random()*24,y1:pp.y-45-Math.random()*30,d:0.45,h:4,color:'#CFE8D2',shape:'puff',t:0});
+  if((a.type==='prune'||a.type==='graft') && k>0.2 && k<0.9 && every(0.16))
+    effects.push({kind:'leaf',x:pp.x+(Math.random()-0.5)*30,y:pp.y-55-Math.random()*20,vx:(Math.random()-0.5)*40,vy:-20,t:0});
+}
+
+// 바닥의 빈 칸 표시 (옮기기 중)
+function drawFreeCells(){
+  ctx.fillStyle='rgba(47,107,58,.16)'; ctx.strokeStyle='rgba(47,107,58,.45)';
+  freeCells().forEach(({c,r})=>{ const p=iso(c,r); poly([[p.x,p.y-TH/2+3],[p.x+TW/2-5,p.y],[p.x,p.y+TH/2-3],[p.x-TW/2+5,p.y]],'rgba(47,107,58,.16)','rgba(47,107,58,.45)'); });
+}
+
+// 주인공 그리기: 발 가운데가 기준, 오른쪽을 보는 모습을 dir로 뒤집음
+// 계절·날씨에 맞는 주인공 그림: 겨울엔 겨울옷 그림(w_hero…)이 있으면 그것, 비 오면 우산 그림(hero_umbrella…)이 있으면 그것
+const HERO_ART=['hero','hero_1','hero_2','hero_walk1','hero_walk2','hero_carry','hero_graft','hero_swat'];
+function heroArtSet(){
+  const w=seasonOf(dayOf(S.hours))===3, o={winter:w, winterArt:w&&!!ART.w_hero};
+  for(const n of HERO_ART) o[n]=(w&&ART['w_'+n])||ART[n];
+  o.hero_umbrella=ART.hero_umbrella; o.hero_umbrella_walk1=ART.hero_umbrella_walk1; o.hero_umbrella_walk2=ART.hero_umbrella_walk2;
+  o.umbrellaPose = weatherActive('rain') && !!ART.hero_umbrella && S.stings===0;
+  return o;
+}
+function drawScarf(stepS){   // 빨간 털목도리 (주인공 좌표, 오른쪽을 볼 때 기준)
+  ctx.fillStyle='#C8323C'; ctx.strokeStyle='#5A1E1E'; ctx.lineWidth=1;
+  roundRect(-9,-31,18,6,3); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6,-27); ctx.lineTo(-8-stepS*1.5,-17); ctx.lineTo(-3-stepS*1.5,-17); ctx.lineTo(-2,-27); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.beginPath(); ctx.moveTo(-6,-28); ctx.lineTo(6,-28); ctx.stroke();
+}
+function drawUmbrella(t,hh){   // 노란 우산: 뒤쪽 손으로 들고 머리 위를 가림
+  const top=-hh-14, sway=Math.sin(t/700)*0.04;
+  ctx.save(); ctx.rotate(sway);
+  ctx.strokeStyle='#4A3426'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-3,-18); ctx.lineTo(-3,top+2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,-18,3,Math.PI,Math.PI*1.9,true); ctx.stroke();
+  ctx.fillStyle='#F2C230'; ctx.strokeStyle='#6B4A12'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(-31,top+10);
+  ctx.quadraticCurveTo(-28,top-14,-3,top-16); ctx.quadraticCurveTo(22,top-14,25,top+10);
+  for(let k=0;k<4;k++){ const x0=25-k*14, x1=x0-14; ctx.quadraticCurveTo((x0+x1)/2,top+4,x1,top+10); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(107,74,18,.6)'; ctx.lineWidth=1;
+  for(const x of [-17,-3,11]){ ctx.beginPath(); ctx.moveTo(-3,top-16); ctx.lineTo(x,top+8); ctx.stroke(); }
+  ctx.fillStyle='#6B4A12'; ctx.beginPath(); ctx.arc(-3,top-17,1.8,0,7); ctx.fill();
+  ctx.restore();
+}
+function drawHero(t,ghost){
+  if(HERO.home==='in') return;
+  if(HERO.alpha<1){ ctx.save(); ctx.globalAlpha*=HERO.alpha; drawHeroBody(t,ghost); ctx.restore(); return; }
+  drawHeroBody(t,ghost);
+}
+function drawHeroBody(t,ghost){
+  const HA=heroArtSet();
+  const h=HERO, base=heroScreen(0), a=h.anim, k=a? a.t/a.dur : 0;
+  const walking=h.path.length>0 || h.home==='fading' || h.home==='coming', stepS=walking?Math.sin(h.walkT*13):0;
+  let lift = walking ? Math.abs(stepS)*2 : Math.sin(t/500)*0.7;
+  let crouch=0;
+  if(a && (a.type==='lift'||a.type==='place'||a.type==='plant')) crouch=Math.sin(k*Math.PI)*7;
+  if(a && a.type==='ouch') lift=Math.sin(k*Math.PI)*14;
+  const carry=h.carry>=0;
+  // 드는 그림(붕대 없을 때): 화분을 먼저 그려 손이 앞에 오게, 주인공 흔들림·쪼그림만큼 같이 움직임
+  const carryPose = carry && HA.hero_carry && S.stings===0;
+  if(carryPose && !ghost){ ctx.save(); ctx.translate(0,-lift+crouch); drawPot(h.carry,t); ctx.restore(); }
+  ctx.save();
+  ctx.translate(base.x, base.y);
+  if(!ghost){ ctx.fillStyle='rgba(40,60,70,.22)'; ctx.beginPath(); ctx.ellipse(0,1,13,5,0,0,7); ctx.fill(); }
+  ctx.translate(0,-lift+crouch);
+  ctx.scale(h.dir,1);
+  // 손 위치 (오른쪽을 볼 때 기준)
+  let hand={x:7+stepS*3,y:-15}, back={x:-6-stepS*3,y:-15}, tool=null, tilt=0;
+  if(carry || (a&&a.type==='lift'&&k>0.5)){ hand={x:5,y:-50}; back={x:-5,y:-50}; }
+  if(a){
+    switch(a.type){
+      case 'water': tool='can'; tilt=Math.min(1,k*3)*0.7; hand={x:13,y:-24}; break;
+      case 'fert':  tool='bag'; tilt=0.9+Math.sin(t/60)*0.25; hand={x:13,y:-27}; break;
+      case 'prune': case 'graft': tool='shears'; hand={x:15,y:-31}; break;
+      case 'spray': tool='bottle'; hand={x:14,y:-29}; break;
+      case 'sell':  tool='bouquet'; hand={x:9,y:-36-Math.sin(k*Math.PI)*6}; break;
+      case 'plant': hand={x:12,y:-12}; back={x:9,y:-12}; break;
+      case 'lift': case 'place': if(!(a.type==='lift'&&k>0.5)){ hand={x:12,y:-14}; back={x:9,y:-14}; } break;
+      case 'swat':  hand={x:12,y:-38+Math.sin(t/50)*7}; break;
+      case 'ouch':  hand={x:10,y:-46}; back={x:-10,y:-46}; break;
+    }
+  }
+  // 말벌에 쏘인 팔에는 붕대 (1번: 앞쪽 팔, 2번: 양쪽 팔, 3번이면 병원)
+  const bandFront=S.stings>=1, bandBack=S.stings>=2;
+  const wrap=(x1,y1,x2,y2)=>{   // 팔 위 (x1,y1)→(x2,y2) 구간에 붕대
+    ctx.save(); ctx.lineCap='round';
+    ctx.strokeStyle='#9AA7AE'; ctx.lineWidth=6.2; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.strokeStyle='#FBFBF8'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy)||1, nx=-dy/L*2.6, ny=dx/L*2.6;
+    ctx.strokeStyle='rgba(120,135,145,.75)'; ctx.lineWidth=0.7;
+    for(const f of [0.25,0.5,0.75]){ const mx=x1+dx*f, my=y1+dy*f; ctx.beginPath(); ctx.moveTo(mx-nx+dx/L*0.8,my-ny+dy/L*0.8); ctx.lineTo(mx+nx-dx/L*0.8,my+ny-dy/L*0.8); ctx.stroke(); }
+    ctx.fillStyle='#D2453F'; ctx.beginPath(); ctx.arc(x1+dx*0.62,y1+dy*0.62,0.9,0,7); ctx.fill();
+    ctx.restore(); };
+  const arm=(sx,sy,hx,hy,col,band)=>{ ctx.strokeStyle=col; ctx.lineWidth=4; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(hx,hy); ctx.stroke();
+    if(band) wrap(sx+(hx-sx)*0.4,sy+(hy-sy)*0.4,sx+(hx-sx)*0.85,sy+(hy-sy)*0.85);
+    ctx.fillStyle='#F1C6A0'; ctx.beginPath(); ctx.arc(hx,hy,2.6,0,7); ctx.fill(); };
+  const stingImg = S.stings>0 && HA[`hero_${Math.min(2,S.stings)}`];   // 붕대 감은 그림이 있으면 코드 붕대는 안 그림
+  // 동작 그림: 화분 들기 > 접목 > 말벌 쫓기 > 걷기(붕대 없을 때). 동작 그림이면 코드 팔·도구·붕대는 안 그림
+  const pose = carryPose ? HA.hero_carry
+    : a && a.type==='graft' && HA.hero_graft ? HA.hero_graft
+    : a && a.type==='swat' && HA.hero_swat ? HA.hero_swat
+    : HA.umbrellaPose && !a && !carry ? (walking && HA.hero_umbrella_walk1 && HA.hero_umbrella_walk2 ? (stepS>=0?HA.hero_umbrella_walk1:HA.hero_umbrella_walk2) : HA.hero_umbrella)
+    : walking && !a && S.stings===0 && HA.hero_walk1 && HA.hero_walk2 ? (stepS>=0?HA.hero_walk1:HA.hero_walk2) : null;
+  if(pose) tool=null;
+  const img=pose||stingImg||HA.hero, SH=img?-24:-27;   // 어깨 높이 (Canva 그림은 머리가 커서 어깨가 낮음)
+  const armsUp = !pose && (!!a && ['water','fert','prune','graft','spray','sell','plant','lift','place','swat','ouch'].includes(a.type) || carry);
+  // 뒤쪽 팔
+  if(!pose && (!img || armsUp)) arm(-3,SH,back.x,back.y, img?'#E6E6E0':'#4A7BA3', bandBack);
+  if(img){
+    const w=img.naturalWidth/2, hh=img.naturalHeight/2;
+    ctx.save(); if(walking && !pose) ctx.rotate(stepS*0.06);
+    ctx.drawImage(img,-w/2,-hh,w,hh);
+    // 그림 속 아래팔(그림 66×112 기준 x 48·20, y 66~80)에 붕대
+    const ax=px=>px/2-w/2, ay=py=>py/2-hh;
+    if(!stingImg && !pose && bandFront) wrap(ax(48.5),ay(67),ax(48.5),ay(77));
+    if(!stingImg && !pose && bandBack) wrap(ax(19.5),ay(67),ax(19),ay(77));
+    ctx.restore();
+    if(HA.winter && !HA.winterArt) drawScarf(stepS);                 // 겨울옷 그림이 없을 때: 털목도리
+    if(weatherActive('rain') && !carry && !HA.umbrellaPose) drawUmbrella(t,hh);   // 비: 우산
+    if(a&&a.type==='ouch'){ ctx.fillStyle='rgba(255,90,90,.55)'; ctx.beginPath(); ctx.arc(4,-32,4,0,7); ctx.fill(); }
+  }
+  else{
+    // 다리·신발
+    const l1=walking?Math.max(0,stepS)*3:0, l2=walking?Math.max(0,-stepS)*3:0;
+    ctx.fillStyle='#3A4A5C'; ctx.fillRect(-6,-14-l1,5,13); ctx.fillRect(1,-14-l2,5,13);
+    ctx.fillStyle='#2A2F35'; ctx.beginPath(); ctx.ellipse(-3,-1-l1,4,2.2,0,0,7); ctx.ellipse(4,-1-l2,4,2.2,0,0,7); ctx.fill();
+    // 몸(셔츠)과 앞치마
+    ctx.fillStyle='#5C8FB8'; roundRect(-9,-33,18,21,5); ctx.fill();
+    ctx.fillStyle='#3F7A4A'; roundRect(-6,-27,14,17,3); ctx.fill();
+    ctx.fillStyle='#356A3F'; ctx.fillRect(-2,-20,7,5);
+    // 머리
+    ctx.fillStyle='#F1C6A0'; ctx.beginPath(); ctx.arc(1,-41,9,0,7); ctx.fill();
+    ctx.fillStyle='#4A3426'; ctx.beginPath(); ctx.arc(-1,-42,9,Math.PI*0.55,Math.PI*1.45); ctx.fill();
+    ctx.fillStyle='#22323B';
+    if(a&&a.type==='ouch'){ ctx.font='bold 7px sans-serif'; ctx.textAlign='center'; ctx.fillText('><',5,-39); }
+    else { ctx.beginPath(); ctx.arc(5,-41,1.3,0,7); ctx.fill(); }
+    ctx.fillStyle='rgba(220,110,110,.45)'; ctx.beginPath(); ctx.arc(5,-37,2,0,7); ctx.fill();
+    // 밀짚모자 + 장미색 띠
+    ctx.fillStyle='#D8B064'; ctx.beginPath(); ctx.ellipse(0,-48,14,4,0,0,7); ctx.fill();
+    ctx.fillStyle='#E2BF75'; ctx.beginPath(); ctx.ellipse(0,-51,8,5.5,0,Math.PI,0); ctx.fill();
+    ctx.fillStyle='#B5173A'; ctx.fillRect(-8,-50,16,2.2);
+  }
+  // 손에 든 도구
+  if(tool){
+    ctx.save(); ctx.translate(hand.x,hand.y);
+    if(tool==='can'){ ctx.rotate(tilt); ctx.fillStyle='#6C8EA4'; roundRect(-2,-6,13,10,2); ctx.fill();
+      ctx.strokeStyle='#6C8EA4'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(10,-3); ctx.lineTo(17,-9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(4,-6,4,Math.PI,0); ctx.stroke(); }
+    if(tool==='bag'){ ctx.rotate(tilt); ctx.fillStyle='#A07A45'; roundRect(-3,-7,11,14,2); ctx.fill(); ctx.fillStyle='#F2E6C8'; ctx.fillRect(-1,-2,7,4); }
+    if(tool==='shears'){ const o=Math.abs(Math.sin(t/55))*0.45;
+      ctx.strokeStyle='#7B8A93'; ctx.lineWidth=2;
+      ctx.save(); ctx.rotate(-o); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(11,-2); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.rotate(o);  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(11,2); ctx.stroke(); ctx.restore();
+      ctx.fillStyle='#B5173A'; ctx.beginPath(); ctx.arc(-2,0,2.5,0,7); ctx.fill(); }
+    if(tool==='bottle'){ ctx.fillStyle='#EEF2F1'; roundRect(-3,-4,8,12,2); ctx.fill(); ctx.fillStyle='#4D8C57'; ctx.fillRect(-1,-8,6,4); ctx.fillRect(4,-8,4,2); }
+    if(tool==='bouquet'){ const sp=a.i!=null&&S.pots[a.i]?SP[S.pots[a.i].sp]:SP.ruby;
+      ctx.strokeStyle='#3E6B35'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-2,-10); ctx.moveTo(0,0); ctx.lineTo(3,-10); ctx.stroke();
+      [[-3,-12],[3,-12],[0,-15]].forEach(([x,y])=>{ ctx.fillStyle=sp.color; ctx.beginPath(); ctx.arc(x,y,3.4,0,7); ctx.fill(); ctx.fillStyle=sp.dark; ctx.beginPath(); ctx.arc(x,y,1.3,0,7); ctx.fill(); }); }
+    ctx.restore();
+  }
+  // 앞쪽 팔
+  if(!pose && (!img || armsUp)) arm(3,SH,hand.x,hand.y, img?'#F4F4EF':'#5C8FB8', bandFront);
+  ctx.restore();
+  // 들고 있는 화분 (머리 위)
+  if(carry && !ghost && pose!==HA.hero_carry) drawPot(h.carry,t);
+}
+
+/* ================= 루프 ================= */
+let last=performance.now(), uiTimer=0, saveTimer=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(0.1,(now-last)/1000); last=now;
+  if(ART_READY && !paused && S.speed>0){
+    let dh = dt*S.speed*24/REAL_SEC_PER_DAY;
+    while(dh>0){ const s=Math.min(dh,1); step(s); dh-=s; }
+  }
+  uiTimer+=dt; saveTimer+=dt;
+  if(uiTimer>0.25){ uiTimer=0; renderUI(); }
+  if(saveTimer>5){ saveTimer=0; if(!paused && checkMilestones()) renderUI(); save(); if(!paused) checkStuck(); }
+
+  if(!ART_READY){   // 그림이 다 올 때까지 시간은 멈추고 준비 중 화면만
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#DDE6EA'; ctx.fillRect(0,0,cv.width,cv.height);
+    const cx=cv.width/dpr/2, cy=cv.height/dpr/2, n=ART_NEED?ART_NEED.size:0;
+    ctx.fillStyle='#22323B'; ctx.font='18px Jua, sans-serif'; ctx.textAlign='center'; ctx.fillText('베란다를 준비하는 중…',cx,cy-6);
+    ctx.fillStyle='#C9D3D7'; roundRect(cx-70,cy+10,140,6,3); ctx.fill();
+    ctx.fillStyle='#B5173A'; roundRect(cx-70,cy+10,Math.max(6,140*(n?ART_DONE/n:0.1)),6,3); ctx.fill();
+    last=now; return;
+  }
+  ctx.setTransform(scale*dpr,0,0,scale*dpr,-CROP*scale*dpr,OFFY*scale*dpr);
+  if(shake>0){ ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake); shake*=0.85; if(shake<0.5) shake=0; }
+  drawScene(now);
+  if(!paused) updateHero(dt);
+  if(!paused && S.speed>0) updateWasp(dt); else if(!S.wasp) WF=null;
+  if(MOVE_SEL>=0) drawFreeCells();
+  const items=[];
+  for(let i=0;i<S.pots.length;i++) if(HERO.carry!==i) items.push([iso(S.pos[i].c,S.pos[i].r).y, ()=>{ drawPot(i,now);
+    if(S.drip[i]){ const q=potPos(i); ctx.save(); ctx.translate(q.x,q.y); ctx.scale(POT_K,POT_K); ctx.translate(-q.x,-q.y); drawDrip(q.x+6,q.y+20,now); ctx.restore(); } }]);   // 자동 물주기는 꽃에 가리지 않게 화분 위에
+  items.push([heroScreen(0).y+1, ()=>drawHero(now)]);
+  items.sort((a,b)=>a[0]-b[0]).forEach(it=>it[1]());
+  // 주인공이 화분·장미 뒤에 가려지면 반투명으로 한 번 더 그려서 동작이 보이게
+  const hs=heroScreen(0);
+  if([...S.pots.keys()].some(i=>{ if(HERO.carry===i) return false; const q=iso(S.pos[i].c,S.pos[i].r); return q.y>hs.y+1 && Math.abs(q.x-hs.x)<60 && q.y-hs.y<60; })){
+    ctx.globalAlpha=0.5; drawHero(now,true); ctx.globalAlpha=1;
+  }
+  drawWasp(now);
+  drawNight(now,false);
+  drawWeatherFx(now);
+  drawNight(now,true);
+  drawEffects(dt);
+  if(!paused && !S.goalShown && S.earned>=GOAL){
+    S.goalShown=true; save();
+    if(openModal(`<h2>꽃집 sanjinee를 열 준비가 됐어요</h2><p>베란다에서 ${won(S.earned)}을 벌었어요. 가게 단계는 다음 버전에서 열려요.</p><div class="row"><button class="btn main" id="mClose">계속 키우기</button></div>`)) $('mClose').onclick=closeModal;
+  }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) save(); });
+heroInit();
+checkMilestones();
+winterDrop();   // 멈춤 상태로 저장된 게임을 겨울에 불러와도 월동 처리
+resize(); renderUI();
+let firstRun=false; try{ firstRun=!localStorage.getItem(SAVE_KEY); }catch(e){}
+if(S.stings>=3){ paused=true; setTimeout(hospital,300); }   // 병원 창에서 새로고침한 경우
+else if(firstRun){ const w=()=>ART_READY?openMenu():setTimeout(w,200); setTimeout(w,300); }   // 그림 준비가 끝난 뒤 안내 창
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
